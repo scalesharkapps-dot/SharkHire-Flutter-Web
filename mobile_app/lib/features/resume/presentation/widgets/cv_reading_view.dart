@@ -312,18 +312,30 @@ class _CvPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${_sections[i].toUpperCase()}${isDone(i) ? '  ✓' : ''}',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
-                        color: active == i
-                            ? const Color(0xFF0B6F80)
-                            : isDone(i)
-                            ? const Color(0xFF1F9A6A)
-                            : label,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          _sections[i].toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                            color: active == i
+                                ? const Color(0xFF0B6F80)
+                                : isDone(i)
+                                ? const Color(0xFF1F9A6A)
+                                : label,
+                          ),
+                        ),
+                        if (isDone(i)) ...[
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.check_rounded,
+                            size: 11,
+                            color: Color(0xFF1F9A6A),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 4),
                     LayoutBuilder(

@@ -41,7 +41,9 @@ class _CvUploadScreenState extends ConsumerState<CvUploadScreen> {
   /// Real details read from the CV, shown once reading is done.
   List<CvFoundItem> _found = const [];
 
-  bool get _processing => _stage != null && _stage != CvProcessingStage.done;
+  /// Busy from upload until the review screen opens (including the moment
+  /// the found details pop in).
+  bool get _processing => _stage != null;
 
   @override
   void dispose() {
@@ -162,21 +164,31 @@ class _CvUploadScreenState extends ConsumerState<CvUploadScreen> {
                   Text('Upload your CV', style: text.headlineLarge),
                   const SizedBox(height: AppSpacing.sm),
                 ],
-                Text(
-                  'We read your skills, experience and education to rank jobs for you. '
-                  'You\'ll review everything before it\'s used.',
-                  style: text.bodyLarge?.copyWith(
-                    color: AppColors.textSecondary,
+                // While the CV is read, the scanner takes the place of the
+                // intro and the file box so it fits on one screen.
+                if (_stage == null) ...[
+                  Text(
+                    'We read your skills, experience and education to rank jobs for you. '
+                    'You\'ll review everything before it\'s used.',
+                    style: text.bodyLarge?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                FadeInUp(
-                  child: _DropZone(
-                    file: _file,
-                    error: _error,
-                    onTap: _processing ? null : _pick,
+                  const SizedBox(height: AppSpacing.xl),
+                  FadeInUp(
+                    child: _DropZone(
+                      file: _file,
+                      error: _error,
+                      onTap: _processing ? null : _pick,
+                    ),
                   ),
-                ),
+                ] else
+                  Text(
+                    _file?.name ?? '',
+                    style: text.bodyMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 if ((_error ?? _uploadError) != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   InlineBanner(
@@ -185,7 +197,7 @@ class _CvUploadScreenState extends ConsumerState<CvUploadScreen> {
                   ),
                 ],
                 if (_stage != null) ...[
-                  const SizedBox(height: AppSpacing.xxl),
+                  const SizedBox(height: AppSpacing.md),
                   CvReadingView(stage: _stage!, found: _found),
                 ],
                 const SizedBox(height: AppSpacing.xxl),
