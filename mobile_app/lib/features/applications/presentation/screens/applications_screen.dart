@@ -44,7 +44,7 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('My applications')),
       body: all.isEmpty && load.isLoading
-          ? const SharkLoader()
+          ? const SharkLoader(role: SharkRole.postman)
           : all.isEmpty && load.hasError
           ? ErrorStateView(
               message: friendlyErrorMessage(load.error!),

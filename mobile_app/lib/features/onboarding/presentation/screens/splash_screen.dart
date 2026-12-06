@@ -70,10 +70,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     if (_started) return;
     _started = true;
 
-    // Decode the logo first so it never fades in as an empty circle.
+    // Decode the logo first so it never fades in late.
     // Start anyway after 400ms so a slow load can't stall the launch.
     final logoReady = precacheImage(
-      SharkMark.providerFor(context, _badgeSize * 0.7),
+      SharkMark.providerFor(context, _badgeSize),
       context,
     );
     Future.any([

@@ -91,7 +91,7 @@ class _AuthCallbackScreenState extends ConsumerState<AuthCallbackScreen> {
           subtitle: 'One moment…',
           showBack: false,
           leading: StateIllustration(icon: Icons.mark_email_read_outlined),
-          children: [SharkLoader()],
+          children: [SharkLoader(role: SharkRole.guard)],
         );
       case _Confirm.confirmed:
         return AuthScaffold(
@@ -251,7 +251,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       return const AuthScaffold(
         title: 'Reset your password',
         showBack: false,
-        children: [SharkLoader()],
+        children: [SharkLoader(role: SharkRole.guard)],
       );
     }
     if (_done) {

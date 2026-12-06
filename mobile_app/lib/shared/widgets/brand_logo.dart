@@ -7,8 +7,8 @@ import '../../core/theme/app_typography.dart';
 
 /// The official Scale Shark shark mark.
 ///
-/// The source artwork sits on a white background, so on tinted surfaces it is
-/// shown inside a white tile ([framed] = true) to keep edges clean.
+/// The artwork has a transparent background, so it sits on any surface.
+/// [framed] = true puts it on a white tile, for headers that want a badge.
 class SharkMark extends StatelessWidget {
   const SharkMark({super.key, this.size = 40, this.framed = false});
 
@@ -51,7 +51,8 @@ class SharkMark extends StatelessWidget {
   }
 }
 
-/// The shark mark inside a white circular badge, for dark backgrounds.
+/// The shark mark on its own (transparent background) for dark screens such
+/// as the splash, with an optional soft cyan halo behind it.
 class SharkBadge extends StatelessWidget {
   const SharkBadge({super.key, this.size = 120, this.glow = false});
 
@@ -65,22 +66,20 @@ class SharkBadge extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      // A square inscribed in the circle is ~70% of its diameter.
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        shape: BoxShape.circle,
-        boxShadow: glow
-            ? [
+      decoration: glow
+          ? BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
                 BoxShadow(
-                  color: AppColors.cyan.withValues(alpha: 0.35),
+                  color: AppColors.cyan.withValues(alpha: 0.3),
                   blurRadius: size * 0.35,
-                  spreadRadius: size * 0.02,
+                  spreadRadius: -size * 0.1,
                 ),
-              ]
-            : null,
-      ),
-      child: SharkMark(size: size * 0.7),
+              ],
+            )
+          : null,
+      child: SharkMark(size: size),
     );
   }
 }

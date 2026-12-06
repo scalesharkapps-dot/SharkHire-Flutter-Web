@@ -55,9 +55,9 @@ List<CvFoundItem> cvFoundItems(ParsedProfile p) {
   ];
 }
 
-/// The CV processing screen: a small CV page whose current section glows
-/// while a shark fin swims over it, a "now reading" line, what was found,
-/// and overall progress.
+/// The CV processing screen: the shark dressed for the section being read,
+/// a small CV page whose current section glows, a "now reading" line, what
+/// was found, and overall progress.
 ///
 /// The server reports the big steps ([stage]). During "read", the app walks
 /// the fin through the sections itself; the real details ([found]) arrive
@@ -139,6 +139,20 @@ class _CvReadingViewState extends State<CvReadingView> {
     CvProcessingStage.done => ('Your CV is ready', 'Here is what we found'),
   };
 
+  /// The shark dresses for what is being read right now.
+  SharkRole get _role => switch (widget.stage) {
+    CvProcessingStage.uploading => SharkRole.postman,
+    CvProcessingStage.extracting => const [
+      SharkRole.reader,
+      SharkRole.worker,
+      SharkRole.graduate,
+      SharkRole.skills,
+    ][_section],
+    CvProcessingStage.building => SharkRole.laptop,
+    CvProcessingStage.matching => SharkRole.checker,
+    CvProcessingStage.done => SharkRole.swimming,
+  };
+
   double get _progress => switch (widget.stage) {
     CvProcessingStage.uploading => 0.12,
     CvProcessingStage.extracting => 0.26 + _section * 0.16,
@@ -157,6 +171,24 @@ class _CvReadingViewState extends State<CvReadingView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: ScaleTransition(
+                scale: Tween(begin: 0.92, end: 1.0).animate(anim),
+                child: child,
+              ),
+            ),
+            child: SharkMascot(
+              key: ValueKey(_role),
+              role: _role,
+              width: 168,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         _CvPage(active: _active, isDone: _isDone),
         const SizedBox(height: AppSpacing.md),
         Semantics(
@@ -253,8 +285,7 @@ class _CvReadingViewState extends State<CvReadingView> {
   }
 }
 
-/// A small CV page with four sections; the active one glows and the shark
-/// fin swims along its bottom edge.
+/// A small CV page with four sections; the one being read glows.
 class _CvPage extends StatelessWidget {
   const _CvPage({required this.active, required this.isDone});
 
@@ -351,13 +382,6 @@ class _CvPage extends StatelessWidget {
                                 color: isDone(i) ? ruleDone : rule,
                                 borderRadius: BorderRadius.circular(2),
                               ),
-                            ),
-                          if (active == i)
-                            SharkSwim(
-                              width: c.maxWidth,
-                              finSize: 12,
-                              trackColor: Colors.transparent,
-                              semanticsLabel: 'Reading',
                             ),
                         ],
                       ),

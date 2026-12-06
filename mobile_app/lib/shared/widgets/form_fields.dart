@@ -214,13 +214,7 @@ class LoadingButton extends StatelessWidget {
     final child = AnimatedSwitcher(
       duration: AppDurations.fast,
       child: loading
-          ? SharkSwim(
-              key: const ValueKey('spinner'),
-              width: 56,
-              finSize: 12,
-              color: AppColors.onInk,
-              trackColor: AppColors.onInk.withValues(alpha: 0.28),
-            )
+          ? const SharkMascot(key: ValueKey('spinner'), width: 46)
           : Row(
               key: const ValueKey('label'),
               mainAxisSize: MainAxisSize.min,

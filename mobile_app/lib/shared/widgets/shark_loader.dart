@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'shark_mascot/shark_mascot.dart';
+
+export 'shark_mascot/shark_mascot.dart' show SharkMascot, SharkRole;
 
 /// The SharkHire loader: a small teal fin that swims along a thin line.
 ///
@@ -149,12 +152,15 @@ class _SwimPainter extends CustomPainter {
       old.t != t || old.color != color || old.track != track;
 }
 
-/// A centred loader for a page or panel that is still loading.
+/// A centred loader for a page or panel that is still loading: the SharkHire
+/// shark doing the job at hand ([role]).
 class SharkLoader extends StatelessWidget {
-  const SharkLoader({super.key, this.label});
+  const SharkLoader({super.key, this.label, this.role = SharkRole.swimming});
 
-  /// Optional short line under the fin, e.g. "Loading jobs".
+  /// Optional short line under the shark, e.g. "Loading jobs".
   final String? label;
+
+  final SharkRole role;
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +168,11 @@ class SharkLoader extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SharkSwim(width: 110, semanticsLabel: label ?? 'Loading'),
+          SharkMascot(
+            role: role,
+            width: 150,
+            semanticsLabel: label ?? 'Loading',
+          ),
           if (label != null) ...[
             const SizedBox(height: 12),
             Text(

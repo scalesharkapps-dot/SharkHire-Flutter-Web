@@ -31,7 +31,7 @@ class ApplyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final details = ref.watch(jobDetailsProvider(jobId));
     return details.when(
-      loading: () => const Scaffold(body: SharkLoader()),
+      loading: () => const Scaffold(body: SharkLoader(role: SharkRole.postman)),
       error: (_, _) => Scaffold(
         appBar: AppBar(),
         body: ErrorStateView(

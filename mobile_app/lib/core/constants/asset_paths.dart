@@ -2,10 +2,11 @@
 abstract final class AssetPaths {
   static const String _brand = 'assets/images/brand';
 
-  /// Official Scale Shark logo from thescaleshark.io: a 512 px copy for in-app use (shown at up to ~132 pt). The 1254 px
-  /// original stays for app-icon generation (flutter_launcher_icons.yaml).
-  static const String scaleSharkLogo = '$_brand/scale_shark_logo_512.jpg';
+  /// Official Scale Shark logo with its white background removed (256 px,
+  /// shown at up to ~92 pt). The 1254 px original JPG stays for app-icon
+  /// generation (flutter_launcher_icons.yaml).
+  static const String scaleSharkLogo = '$_brand/scale_shark_logo_clear_256.png';
 
-  /// Official 128×128 Scale Shark mark (website favicon) for small sizes.
-  static const String scaleSharkMark = '$_brand/scale_shark_mark_128.png';
+  /// The same logo at 128 px for small sizes (navigation, form headers).
+  static const String scaleSharkMark = '$_brand/scale_shark_mark_clear_128.png';
 }
