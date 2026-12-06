@@ -51,6 +51,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     // (403 PRO_FEATURE_REQUIRED), switch Remote off and offer Pro.
     ref.listen(exploreResultsProvider, (_, next) {
       if (next.hasError && isProFeatureRequired(next.error)) {
+        ref.read(proDeniedProvider.notifier).deny();
         controller.removeRemote();
         showRemoteProDialog(context);
       }

@@ -15,6 +15,8 @@ import '../../../authentication/presentation/providers/session_provider.dart';
 import '../../../profile/data/models/job_preferences.dart';
 import '../../../profile/presentation/providers/current_user_provider.dart';
 import '../../../profile/data/repositories/profile_repository.dart';
+import '../../../subscription/presentation/widgets/pro_upgrade_dialog.dart';
+import '../../../subscription/presentation/providers/pro_access.dart';
 
 /// Job preferences (guide §3.5, mockup 4.1). Used once during onboarding
 /// and later from Profile to edit preferences.
@@ -53,6 +55,17 @@ class _JobPreferencesScreenState extends ConsumerState<JobPreferencesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
+      if (isProFeatureRequired(e)) {
+        // Remote-only preferences are a Pro feature: drop Remote and offer Pro.
+        ref.read(proDeniedProvider.notifier).deny();
+        setState(
+          () => _prefs = _prefs.copyWith(
+            workModes: {..._prefs.workModes}..remove(WorkMode.remote),
+          ),
+        );
+        showRemoteProDialog(context);
+        return;
+      }
       AppFeedback.show(context, friendlyErrorMessage(e));
       return;
     }
@@ -183,8 +196,18 @@ class _JobPreferencesScreenState extends ConsumerState<JobPreferencesScreen> {
                     options: WorkMode.values,
                     selected: _prefs.workModes,
                     labelOf: (w) => w.label,
-                    onChanged: (s) =>
-                        setState(() => _prefs = _prefs.copyWith(workModes: s)),
+                    onChanged: (s) {
+                      // Remote jobs are a Pro feature: Free users get the
+                      // Pro prompt instead of a choice the server refuses.
+                      final addsRemote =
+                          s.contains(WorkMode.remote) &&
+                          !_prefs.workModes.contains(WorkMode.remote);
+                      if (addsRemote && !ref.read(proAccessProvider)) {
+                        showRemoteProDialog(context);
+                        return;
+                      }
+                      setState(() => _prefs = _prefs.copyWith(workModes: s));
+                    },
                   ),
                   3,
                 ),

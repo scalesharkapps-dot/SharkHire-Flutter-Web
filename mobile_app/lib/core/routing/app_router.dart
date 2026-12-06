@@ -66,6 +66,7 @@ StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(sessionProvider, (_, _) => refresh.value++);
+  ref.listen(authReadyProvider, (_, _) => refresh.value++);
   ref.listen(subscriptionProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
@@ -83,9 +84,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ? ref.read(subscriptionProvider)
               : null,
           fullLocation: state.uri.toString(),
+          authReady: ref.read(authReadyProvider),
         ),
     routes: [
-      _route(AppRoutes.splash, (_) => const SplashScreen()),
+      _route(
+        AppRoutes.splash,
+        (s) => SplashScreen(next: s.uri.queryParameters['next']),
+      ),
 
       // Sign-in and account setup
       _route(AppRoutes.welcome, (_) => const WelcomeScreen()),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/network/api_config.dart';
 import '../../../../core/network/auth_token_provider.dart';
 import '../../../../core/network/session_expiry.dart';
 import '../../../../shared/models/app_user.dart';
@@ -11,6 +12,29 @@ import '../../domain/session.dart';
 /// Session the app starts with. Signed out by default; tests and previews
 /// override it to start inside the app.
 final initialSessionProvider = Provider<Session>((ref) => Session.signedOut);
+
+/// False until the sign-in saved on this device has been restored (or found
+/// missing). The router keeps every page behind the splash until then, so a
+/// browser refresh on a protected page never lands on the login screen just
+/// because the session wasn't loaded yet.
+///
+/// Restoring starts as soon as the app starts (not when the splash builds),
+/// and has no short time limit: a sleeping backend can take ~30 s to answer
+/// its first request, and giving up early would sign the user out.
+class AuthReady extends Notifier<bool> {
+  @override
+  bool build() {
+    // Mock data and tests have nothing to restore.
+    if (!ApiConfig.isConfigured) return true;
+    Future.microtask(() async {
+      await ref.read(sessionProvider.notifier).restore();
+      if (ref.mounted) state = true;
+    });
+    return false;
+  }
+}
+
+final authReadyProvider = NotifierProvider<AuthReady, bool>(AuthReady.new);
 
 /// Single source of truth for who is signed in and how far they are through
 /// sign-up. The router listens to it to guard routes.
@@ -58,7 +82,7 @@ class SessionController extends Notifier<Session> {
   }
 
   /// Restores the session saved on this device (real API only). Called
-  /// once by the splash screen; failures leave the user signed out.
+  /// once at start-up by [AuthReady]; failures leave the user signed out.
   Future<void> restore() async {
     if (state.isSignedIn) return;
     try {

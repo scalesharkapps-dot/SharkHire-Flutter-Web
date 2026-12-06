@@ -17,17 +17,31 @@ String? routeGuard(
   String location, {
   SubscriptionStatus? subscription,
   String? fullLocation,
+  bool authReady = true,
 }) {
   // The splash decides on its own when to leave.
   if (location == AppRoutes.splash) return null;
   // Email confirmation and password-reset links work in every state.
   if (AppRoutes.authLinkRoutes.contains(location)) return null;
 
+  // The saved sign-in is still being restored (e.g. a browser refresh on a
+  // protected page): wait on the splash, remembering the page.
+  if (!authReady) return AppRoutes.splashWith(next: fullLocation ?? location);
+
   final isPublic = AppRoutes.publicRoutes.contains(location);
+  // Where to go after signing in, if the user was sent to sign in.
+  final next = AppRoutes.safeNext(
+    Uri.tryParse(fullLocation ?? location)?.queryParameters['next'],
+  );
 
   switch (session.stage) {
     case SessionStage.signedOut:
-      return isPublic ? null : AppRoutes.welcome;
+      if (isPublic) return null;
+      // A fresh visit to Home shows the welcome screen; any other protected
+      // page asks to log in and comes back to it afterwards.
+      return location == AppRoutes.home
+          ? AppRoutes.welcome
+          : AppRoutes.loginWith(next: fullLocation ?? location);
 
     case SessionStage.unverified:
       return location == AppRoutes.verifyEmail ? null : AppRoutes.verifyEmail;
@@ -44,20 +58,14 @@ String? routeGuard(
           : session.isEmployer
           ? AppRoutes.employerOverview
           : AppRoutes.home;
-      // Signed-in users never see sign-in or setup screens again.
+      // Signed-in users never see sign-in or setup screens again; after
+      // signing in they continue to the page they had asked for.
       if (isPublic ||
           location == AppRoutes.verifyEmail ||
           location == AppRoutes.onboardingPreferences) {
-        return home;
+        return next != null && _allowedFor(session, next) ? next : home;
       }
-      final onAdminRoute = AppRoutes.isAdminRoute(location);
-      final onEmployerRoute = AppRoutes.isEmployerRoute(location);
-      final allowed = session.isAdmin
-          ? onAdminRoute
-          : session.isEmployer
-          ? onEmployerRoute
-          : !onAdminRoute && !onEmployerRoute;
-      if (!allowed) return home;
+      if (!_allowedFor(session, location)) return home;
       final needsAccess =
           subscription != null &&
           !session.isAdmin &&
@@ -68,4 +76,20 @@ String? routeGuard(
       }
       return null;
   }
+}
+
+/// Whether a signed-in user's role may open [location] (each role has its
+/// own app: admin, employer or job seeker).
+bool _allowedFor(Session session, String location) {
+  final path = Uri.tryParse(location)?.path ?? location;
+  final onAdminRoute = AppRoutes.isAdminRoute(path);
+  final onEmployerRoute = AppRoutes.isEmployerRoute(path);
+  final onPublicRoute =
+      AppRoutes.publicRoutes.contains(path) || path == AppRoutes.verifyEmail;
+  if (onPublicRoute) return false;
+  return session.isAdmin
+      ? onAdminRoute
+      : session.isEmployer
+      ? onEmployerRoute
+      : !onAdminRoute && !onEmployerRoute;
 }

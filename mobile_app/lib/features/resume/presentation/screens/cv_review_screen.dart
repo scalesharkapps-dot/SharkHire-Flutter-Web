@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -75,7 +76,14 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
       return;
     }
     setState(() => _saving = true);
-    await ref.read(cvProvider.notifier).saveProfile(d);
+    try {
+      await ref.read(cvProvider.notifier).saveProfile(d);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppFeedback.show(context, friendlyErrorMessage(e));
+      return;
+    }
     if (!mounted) return;
     setState(() => _saving = false);
     AppFeedback.show(context, 'Profile saved. Your matches are updated.');
@@ -139,6 +147,70 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
       list[index] = result.value!;
     }
     setState(() => _draft = d.copyWith(education: list));
+  }
+
+  /// Location isn't always in a CV, and automatic reading can get it wrong:
+  /// let the user type it.
+  Future<void> _editLocation() async {
+    final d = _draft!;
+    final result = await showModalBottomSheet<_EditResult<String>>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      builder: (_) => _EntrySheet(
+        title: d.location == null ? 'Add your location' : 'Edit your location',
+        labels: const ['City and country'],
+        hints: const ['e.g. Lahore, Pakistan'],
+        values: [d.location],
+        canDelete: false,
+        build: (v) => v[0]!,
+      ),
+    );
+    if (result?.value == null) return;
+    setState(() => _draft = d.copyWith(location: result!.value));
+  }
+
+  /// Adds or edits a certification ([project] false) or a project.
+  Future<void> _editExtra({required bool project, int? index}) async {
+    final d = _draft!;
+    final list = [...(project ? d.projects : d.certifications)];
+    final noun = project ? 'project' : 'certification';
+    final result = await showModalBottomSheet<_EditResult<String>>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      builder: (_) => _EntrySheet(
+        title: index == null ? 'Add $noun' : 'Edit $noun',
+        labels: [project ? 'Project' : 'Certification'],
+        hints: [
+          project
+              ? 'e.g. Expense tracker app (Flutter + Firebase)'
+              : 'e.g. Google Associate Android Developer',
+        ],
+        values: [index == null ? null : list[index]],
+        canDelete: index != null,
+        build: (v) => v[0]!,
+      ),
+    );
+    if (result == null) return;
+    if (result.deleted) {
+      list.removeAt(index!);
+    } else if (index == null) {
+      if (list.any((x) => x.toLowerCase() == result.value!.toLowerCase())) {
+        if (mounted) {
+          AppFeedback.show(context, '${result.value} is already added');
+        }
+        return;
+      }
+      list.add(result.value!);
+    } else {
+      list[index] = result.value!;
+    }
+    setState(
+      () => _draft = project
+          ? d.copyWith(projects: list)
+          : d.copyWith(certifications: list),
+    );
   }
 
   @override
@@ -231,7 +303,8 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
                 Expanded(
                   child: _Fact(
                     label: 'Location',
-                    value: d.location ?? 'Not found',
+                    value: d.location ?? 'Add location',
+                    onTap: _editLocation,
                   ),
                 ),
                 Expanded(
@@ -356,20 +429,42 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
 
           _Section(
             title: 'Certifications and projects',
-            child: (d.certifications.isEmpty && d.projects.isEmpty)
-                ? const _EmptyLine('None found.')
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final c in d.certifications)
-                        _Bullet(
-                          icon: Icons.workspace_premium_outlined,
-                          text: c,
-                        ),
-                      for (final p in d.projects)
-                        _Bullet(icon: Icons.folder_open_outlined, text: p),
-                    ],
+            subtitle: 'Tap one to edit or remove it',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (d.certifications.isEmpty && d.projects.isEmpty)
+                  const _EmptyLine('None found. Add any you have.'),
+                for (var i = 0; i < d.certifications.length; i++)
+                  _Bullet(
+                    icon: Icons.workspace_premium_outlined,
+                    text: d.certifications[i],
+                    onTap: () => _editExtra(project: false, index: i),
                   ),
+                for (var i = 0; i < d.projects.length; i++)
+                  _Bullet(
+                    icon: Icons.folder_open_outlined,
+                    text: d.projects[i],
+                    onTap: () => _editExtra(project: true, index: i),
+                  ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => _editExtra(project: false),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add certification'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _editExtra(project: true),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add project'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -445,20 +540,39 @@ class _Section extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value});
+  const _Fact({required this.label, required this.value, this.onTap});
 
   final String label;
   final String value;
 
+  /// Makes the fact editable (shows a pencil).
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Column(
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: text.labelMedium?.copyWith(color: AppColors.textTertiary),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: text.labelMedium?.copyWith(
+                  color: AppColors.textTertiary,
+                ),
+              ),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.edit_outlined,
+                size: 14,
+                color: AppColors.textTertiary,
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 4),
         Text(
@@ -468,6 +582,19 @@ class _Fact extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
       ],
+    );
+    if (onTap == null) return content;
+    return Semantics(
+      button: true,
+      label: 'Edit ${label.toLowerCase()}',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(alignment: Alignment.centerLeft, child: content),
+        ),
+      ),
     );
   }
 }
@@ -513,25 +640,36 @@ class _EntryCard extends StatelessWidget {
 }
 
 class _Bullet extends StatelessWidget {
-  const _Bullet({required this.icon, required this.text});
+  const _Bullet({required this.icon, required this.text, this.onTap});
 
   final IconData icon;
   final String text;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: AppColors.textSecondary),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: AppColors.textSecondary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+          if (onTap != null)
+            Icon(Icons.edit_outlined, size: 16, color: AppColors.textTertiary),
+        ],
+      ),
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: row,
+    );
+  }
 }
 
 class _EmptyLine extends StatelessWidget {
@@ -560,10 +698,14 @@ class _EntrySheet<T> extends StatefulWidget {
     required this.values,
     required this.build,
     required this.canDelete,
+    this.hints = const [],
   });
 
   final String title;
   final List<String> labels;
+
+  /// Optional example text per field.
+  final List<String> hints;
   final List<String?> values;
   final T Function(List<String?> values) build;
   final bool canDelete;
@@ -619,6 +761,7 @@ class _EntrySheetState<T> extends State<_EntrySheet<T>> {
                 for (var i = 0; i < widget.labels.length; i++) ...[
                   AppTextField(
                     label: widget.labels[i],
+                    hint: i < widget.hints.length ? widget.hints[i] : null,
                     controller: _controllers[i],
                     optional: i > 0,
                     textCapitalization: TextCapitalization.sentences,

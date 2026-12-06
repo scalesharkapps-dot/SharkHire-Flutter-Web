@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_config.dart';
 import '../../../../shared/models/domain_enums.dart';
 import '../../../authentication/presentation/providers/session_provider.dart';
+import '../../../profile/data/repositories/profile_repository.dart';
 import '../../../profile/presentation/providers/current_user_provider.dart';
 import '../../data/models/resume_models.dart';
 import '../../data/repositories/resume_repository.dart';
@@ -107,6 +108,18 @@ class CvController extends Notifier<CvState> {
 
   Future<void> saveProfile(ParsedProfile profile) async {
     await _repo.saveCorrections(profile);
+    // The CV's extracted data has no location field, so a location the user
+    // typed or corrected is saved to their profile (`PATCH /profile/me`).
+    final user = ref.read(currentUserProvider);
+    final location = profile.location?.trim();
+    if (ApiConfig.isConfigured &&
+        location != null &&
+        location.isNotEmpty &&
+        location != user.location) {
+      await ref
+          .read(profileRepositoryProvider)
+          .updateProfile(user.copyWith(location: location));
+    }
     state = CvState(active: state.active, profile: profile);
     ref
         .read(sessionProvider.notifier)

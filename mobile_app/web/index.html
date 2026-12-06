@@ -43,16 +43,52 @@
 
   <title>SharkHire</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Start connecting to the rendering engine's CDN while the app loads. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" href="flutter_bootstrap.js" as="script">
+
+  <script>
+    // Wake the backend now. It sleeps when idle and its first answer can
+    // take ~30 s; starting here overlaps that with the app download instead
+    // of waiting until the app asks for data. Same-origin /api is proxied to
+    // the backend on Vercel; elsewhere this is a harmless 404.
+    try { fetch('api/v1/health', { cache: 'no-store' }).catch(function () {}); } catch (e) {}
+  </script>
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #0E2134; }
+    #sh-loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: rgba(255, 255, 255, 0.72); transition: opacity 0.25s ease;
+    }
+    #sh-loading .sh-name { color: #fff; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+    #sh-loading .sh-name span { color: #10AFEE; }
+    #sh-loading .sh-bar { width: 140px; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.14); overflow: hidden; }
+    #sh-loading .sh-bar::after {
+      content: ""; display: block; width: 40%; height: 100%; background: #10AFEE;
+      animation: sh-slide 1.1s ease-in-out infinite;
+    }
+    @keyframes sh-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-reduced-motion: reduce) { #sh-loading .sh-bar::after { animation: none; width: 100%; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <!-- Shown until Flutter draws its first frame, so the page is never blank. -->
+  <div id="sh-loading" role="status" aria-label="Loading SharkHire">
+    <div class="sh-name">Shark<span>Hire</span></div>
+    <div class="sh-bar"></div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('sh-loading');
+      if (!el) return;
+      el.style.opacity = '0';
+      setTimeout(function () { el.remove(); }, 300);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -6,23 +6,20 @@ import '../../../authentication/presentation/providers/session_provider.dart';
 import '../../../job_search/presentation/providers/explore_providers.dart';
 import '../../data/repositories/saved_jobs_repository.dart';
 
-/// IDs of jobs the user has bookmarked. With the real API they are loaded
-/// after sign-in and every change is sent to `/api/v1/saved-jobs`.
+/// IDs of jobs the user has bookmarked. With the real API they come from
+/// the one saved-jobs request ([remoteSavedJobsProvider]) and every change
+/// is sent to `/api/v1/saved-jobs`.
 class SavedJobIdsNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() {
-    final email = ref.watch(sessionProvider.select((s) => s.user?.email));
-    if (email != null && ApiConfig.isConfigured) {
-      Future.microtask(() async {
-        try {
-          final jobs = await ref.read(savedJobsRepositoryProvider).list();
-          if (ref.mounted) state = {for (final j in jobs) j.id};
-        } catch (_) {
-          // The Saved tab shows its own error state with Retry.
-        }
-      });
-    }
-    return <String>{};
+    if (!ApiConfig.isConfigured) return <String>{};
+    // Follow the server list instead of fetching it a second time.
+    ref.listen(remoteSavedJobsProvider, (_, next) {
+      final jobs = next.value;
+      if (jobs != null) state = {for (final j in jobs) j.id};
+    });
+    final loaded = ref.read(remoteSavedJobsProvider).value;
+    return {for (final j in loaded ?? const <JobSummary>[]) j.id};
   }
 
   /// Saves or unsaves immediately; reverts if the server rejects it.
@@ -33,6 +30,8 @@ class SavedJobIdsNotifier extends Notifier<Set<String>> {
     try {
       final repo = ref.read(savedJobsRepositoryProvider);
       wasSaved ? await repo.remove(jobId) : await repo.save(jobId);
+      // Refresh the list once so a newly saved job shows on the Saved tab.
+      ref.invalidate(remoteSavedJobsProvider);
     } catch (_) {
       if (ref.mounted) {
         state = wasSaved ? {...state, jobId} : ({...state}..remove(jobId));
@@ -49,9 +48,11 @@ final savedJobIdsProvider = NotifierProvider<SavedJobIdsNotifier, Set<String>>(
   SavedJobIdsNotifier.new,
 );
 
-/// Saved jobs from the server (real API only); reloads when the set changes.
-final remoteSavedJobsProvider = FutureProvider<List<JobSummary>>((ref) {
-  ref.watch(savedJobIdsProvider);
+/// Saved jobs from the server (real API only): one request per sign-in,
+/// refreshed after a save or unsave.
+final remoteSavedJobsProvider = FutureProvider<List<JobSummary>>((ref) async {
+  final email = ref.watch(sessionProvider.select((s) => s.user?.email));
+  if (email == null || !ApiConfig.isConfigured) return const [];
   return ref.watch(savedJobsRepositoryProvider).list();
 });
 

@@ -111,6 +111,18 @@ abstract final class AppRoutes {
       ? subscription
       : Uri(path: subscription, queryParameters: {'next': next}).toString();
 
+  /// The splash, remembering the page to open once the session is known.
+  static String splashWith({String? next}) =>
+      next == null || next.isEmpty || next == splash
+      ? splash
+      : Uri(path: splash, queryParameters: {'next': next}).toString();
+
+  /// Log in, then continue to [next].
+  static String loginWith({String? next}) =>
+      next == null || next.isEmpty || next == home
+      ? login
+      : Uri(path: login, queryParameters: {'next': next}).toString();
+
   /// Only same-app paths are accepted as `next` (no open redirects).
   static String? safeNext(String? next) {
     if (next == null || !next.startsWith('/') || next.startsWith('//')) {

@@ -14,9 +14,10 @@ void main() {
   group('routeGuard', () {
     test('signed-out users only see public screens', () {
       expect(routeGuard(Session.signedOut, AppRoutes.home), AppRoutes.welcome);
+      // Any other protected page asks to log in and remembers the page.
       expect(
         routeGuard(Session.signedOut, AppRoutes.employerOverview),
-        AppRoutes.welcome,
+        AppRoutes.loginWith(next: AppRoutes.employerOverview),
       );
       expect(routeGuard(Session.signedOut, AppRoutes.login), isNull);
       expect(routeGuard(Session.signedOut, AppRoutes.splash), isNull);
