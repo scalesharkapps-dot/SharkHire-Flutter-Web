@@ -18,6 +18,14 @@ class _FailingRepo implements JobsRepository {
     String? city,
     bool remoteOnly = false,
   }) async => throw Exception('offline');
+
+  @override
+  Future<JobSearchPage> searchPage(
+    String query, {
+    String? city,
+    bool remoteOnly = false,
+    String? cursor,
+  }) async => throw Exception('offline');
 }
 
 void main() {

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_config.dart';
 import '../../../../core/network/http_api_client.dart';
+import 'package:flutter/foundation.dart';
+
 import '../../../../shared/models/job_summary.dart';
 import 'api_jobs_repository.dart';
 import 'mock_jobs_repository.dart';
@@ -25,6 +27,25 @@ abstract interface class JobsRepository {
     String? city,
     bool remoteOnly = false,
   });
+
+  /// One page of [search]. Pass the previous page's [JobSearchPage.nextCursor]
+  /// as [cursor] for the next one (worldwide search pages through the job
+  /// providers; SharkHire's own jobs come with the first page).
+  Future<JobSearchPage> searchPage(
+    String query, {
+    String? city,
+    bool remoteOnly = false,
+    String? cursor,
+  });
+}
+
+/// A page of search results and the cursor for the next page (null = last).
+@immutable
+class JobSearchPage {
+  const JobSearchPage(this.jobs, {this.nextCursor});
+
+  final List<JobSummary> jobs;
+  final String? nextCursor;
 }
 
 /// Uses the real API when the app is built with an API URL and mock data

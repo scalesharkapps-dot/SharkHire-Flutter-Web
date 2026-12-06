@@ -57,7 +57,7 @@ class _JobPreferencesScreenState extends ConsumerState<JobPreferencesScreen> {
       setState(() => _saving = false);
       if (isProFeatureRequired(e)) {
         // Remote-only preferences are a Pro feature: drop Remote and offer Pro.
-        ref.read(proDeniedProvider.notifier).deny();
+        recordProRefusal(ref);
         setState(
           () => _prefs = _prefs.copyWith(
             workModes: {..._prefs.workModes}..remove(WorkMode.remote),

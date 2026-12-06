@@ -47,3 +47,36 @@ class ProLockedLabel extends StatelessWidget {
     );
   }
 }
+
+/// Small "Pro" / "Free" tag for the user's plan, from the backend's answer.
+class ProStatusBadge extends StatelessWidget {
+  const ProStatusBadge({super.key, required this.isPro});
+
+  final bool isPro;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final color = isPro ? AppColors.teal : AppColors.textSecondary;
+    return Semantics(
+      label: isPro ? 'Plan: Pro' : 'Plan: Free',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: isPro
+              ? AppColors.teal.withValues(alpha: 0.14)
+              : AppColors.surfaceMuted,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          isPro ? 'Pro' : 'Free',
+          style: text.labelMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}

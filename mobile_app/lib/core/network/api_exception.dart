@@ -79,8 +79,14 @@ class RateLimitedException extends ApiException {
         'Job search is busy right now. Please try again in a minute.',
     String? code,
     int? remainingAttempts,
+    this.data,
   }) : super(message, code: code, remainingAttempts: remainingAttempts);
   final Duration? retryAfter;
+
+  /// The backend's error payload (`data`, else `error.details`) when it is
+  /// an object, e.g. `limit/used/remaining/reset_at` for
+  /// `DAILY_APPLICATION_LIMIT_REACHED`.
+  final Map<String, Object?>? data;
 }
 
 /// The backend has no endpoint for this action yet.

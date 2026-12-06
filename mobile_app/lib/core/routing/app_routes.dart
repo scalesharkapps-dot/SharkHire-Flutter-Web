@@ -38,6 +38,9 @@ abstract final class AppRoutes {
   static const String roles = '/roles';
   static const String subscription = '/subscription';
   static const String subscriptionHistory = '/subscription/history';
+
+  /// SharkHire Pro: status, benefits, Free vs Pro, upgrade.
+  static const String pro = '/pro';
   static const String settings = '/settings';
   static const String privacy = '/settings/privacy';
   static const String changePassword = '/settings/password';
@@ -93,6 +96,7 @@ abstract final class AppRoutes {
   static const Set<String> subscriptionFreeRoutes = {
     subscription,
     subscriptionHistory,
+    pro,
     profile,
     editProfile,
     settings,

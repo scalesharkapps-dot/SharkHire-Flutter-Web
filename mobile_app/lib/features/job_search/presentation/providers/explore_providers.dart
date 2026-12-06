@@ -18,16 +18,90 @@ final allJobsProvider = FutureProvider<List<JobSummary>>(
 /// (Pro users with the Remote filter on).
 typedef JobSearchKey = ({String query, String? city, bool remoteOnly});
 
-/// Server-side search for a [JobSearchKey]. Waits for typing to pause so
-/// the job-search quota isn't spent on every keystroke.
-final jobSearchProvider = FutureProvider.autoDispose
-    .family<List<JobSummary>, JobSearchKey>((ref, key) async {
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      if (!ref.mounted) return const [];
-      return ref
-          .watch(jobsRepositoryProvider)
-          .search(key.query, city: key.city, remoteOnly: key.remoteOnly);
-    });
+/// Server-side results for one search so far: the pages loaded, and the
+/// cursor for the next page (null = no more).
+@immutable
+class JobSearchResults {
+  const JobSearchResults(
+    this.jobs, {
+    this.nextCursor,
+    this.loadingMore = false,
+    this.moreError,
+  });
+
+  final List<JobSummary> jobs;
+  final String? nextCursor;
+  final bool loadingMore;
+
+  /// Why the last "load more" failed (the loaded pages stay).
+  final Object? moreError;
+
+  bool get hasMore => nextCursor != null;
+}
+
+/// Server-side search for a [JobSearchKey], page by page. Waits for typing
+/// to pause so the job-search quota isn't spent on every keystroke.
+class JobSearchNotifier extends AsyncNotifier<JobSearchResults> {
+  JobSearchNotifier(this.key);
+
+  final JobSearchKey key;
+
+  @override
+  Future<JobSearchResults> build() async {
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!ref.mounted) return const JobSearchResults([]);
+    final page = await ref
+        .watch(jobsRepositoryProvider)
+        .searchPage(key.query, city: key.city, remoteOnly: key.remoteOnly);
+    return JobSearchResults(page.jobs, nextCursor: page.nextCursor);
+  }
+
+  /// Loads the next page and adds the jobs not shown yet.
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || current.loadingMore) return;
+    state = AsyncData(
+      JobSearchResults(
+        current.jobs,
+        nextCursor: current.nextCursor,
+        loadingMore: true,
+      ),
+    );
+    try {
+      final page = await ref
+          .read(jobsRepositoryProvider)
+          .searchPage(
+            key.query,
+            city: key.city,
+            remoteOnly: key.remoteOnly,
+            cursor: current.nextCursor,
+          );
+      if (!ref.mounted) return;
+      final seen = {for (final j in current.jobs) j.id};
+      state = AsyncData(
+        JobSearchResults([
+          ...current.jobs,
+          for (final j in page.jobs)
+            if (seen.add(j.id)) j,
+        ], nextCursor: page.nextCursor),
+      );
+    } catch (e) {
+      if (!ref.mounted) return;
+      state = AsyncData(
+        JobSearchResults(
+          current.jobs,
+          nextCursor: current.nextCursor,
+          moreError: e,
+        ),
+      );
+    }
+  }
+}
+
+final jobSearchProvider = AsyncNotifierProvider.autoDispose
+    .family<JobSearchNotifier, JobSearchResults, JobSearchKey>(
+      JobSearchNotifier.new,
+    );
 
 /// Quick filters shown as chips on Explore (from the project guide).
 enum ExploreFilter {
@@ -166,25 +240,31 @@ final exploreControllerProvider =
 ///
 /// Filters in the same group (e.g. Full-time + Contract) are OR-ed;
 /// different groups (type vs region vs work mode) are AND-ed.
+/// The server search Explore is showing, or null when it shows the default
+/// list (or sample data). With the real API, text search (from 2
+/// characters), the city and the remote-only filter run on the server; each
+/// is sent only when chosen.
+final exploreSearchKeyProvider = Provider<JobSearchKey?>((ref) {
+  final s = ref.watch(exploreControllerProvider);
+  final q = s.query.trim().toLowerCase();
+  // Remote jobs are a Pro feature: free users never get them.
+  final remoteOnly =
+      ref.watch(proAccessProvider) && s.filters.contains(ExploreFilter.remote);
+  final serverSearch =
+      ApiConfig.isConfigured && (q.length >= 2 || s.city != null || remoteOnly);
+  if (!serverSearch) return null;
+  return (query: q.length >= 2 ? q : '', city: s.city, remoteOnly: remoteOnly);
+});
+
 final exploreResultsProvider = Provider<AsyncValue<List<JobSummary>>>((ref) {
   final s = ref.watch(exploreControllerProvider);
   final q = s.query.trim().toLowerCase();
   final city = s.city;
-  // Remote jobs are a Pro feature: free users never get them.
   final pro = ref.watch(proAccessProvider);
-  final remoteOnly = pro && s.filters.contains(ExploreFilter.remote);
-  // With the real API, text search (from 2 characters), the city and the
-  // remote-only filter run on the server; each is sent only when chosen.
-  final serverSearch =
-      ApiConfig.isConfigured && (q.length >= 2 || city != null || remoteOnly);
-  final source = serverSearch
-      ? ref.watch(
-          jobSearchProvider((
-            query: q.length >= 2 ? q : '',
-            city: city,
-            remoteOnly: remoteOnly,
-          )),
-        )
+  final key = ref.watch(exploreSearchKeyProvider);
+  final serverSearch = key != null;
+  final source = key != null
+      ? ref.watch(jobSearchProvider(key)).whenData((r) => r.jobs)
       : ref.watch(allJobsProvider);
   return source.whenData((jobs) {
     bool group(JobSummary j, Set<ExploreFilter> g) {

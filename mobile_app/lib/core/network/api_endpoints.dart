@@ -48,6 +48,14 @@ abstract final class ApiEndpoints {
   static const String sharkHireJobs = '$_v1/jobs/sharkhire'; // internal jobs
   static String job(String id) => '$_v1/jobs/$id';
 
+  /// Free plan daily application-link usage (`limit/used/remaining/reset_at`,
+  /// or `unlimited: true` for Pro).
+  static const String applicationUsage = '$_v1/jobs/application-usage';
+
+  /// Opens an external job's application link. Counts toward the Free
+  /// plan's daily limit (429 `DAILY_APPLICATION_LIMIT_REACHED` when used up).
+  static String applyLink(String jobId) => '$_v1/jobs/$jobId/apply-link';
+
   // Recommendations
   static const String recommendationsForMe = '$_v1/recommendations/for-me';
   static String jobMatch(String jobId) =>
@@ -68,8 +76,8 @@ abstract final class ApiEndpoints {
   static String employerJob(String id) => '$_v1/employer/jobs/$id';
   static const String employerApplications = '$_v1/employer/applications';
 
-  // Subscriptions – INTEGRATION DEPENDENCY: not in the live API yet (404,
-  // checked 20 Nov 2026). Expected by SUBSCRIPTIONS.md.
+  // Subscriptions (live; `status` carries the backend's Pro answer `is_pro`
+  // and `pro_source`, checked 6 Dec 2026).
   static const String subscriptionStatus = '$_v1/subscriptions/status';
   static const String subscriptionSync = '$_v1/subscriptions/sync';
   static const String subscriptionHistory = '$_v1/subscriptions/history';

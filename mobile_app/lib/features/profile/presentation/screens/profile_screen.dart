@@ -22,7 +22,9 @@ import '../../../authentication/presentation/widgets/sign_out_sheet.dart';
 import '../../../resume/data/models/resume_models.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../resume/presentation/providers/cv_provider.dart';
+import '../../../subscription/presentation/providers/pro_access.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
+import '../../../subscription/presentation/widgets/pro_badge.dart';
 import '../providers/current_user_provider.dart';
 
 /// Profile hub: identity, CV, premium, activity and account settings
@@ -66,7 +68,9 @@ class ProfileScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     FadeInUp(
                       delay: const Duration(milliseconds: 120),
-                      child: ref.watch(subscriptionProvider).hasAccess
+                      child: !ref.watch(subscriptionsEnabledProvider)
+                          ? const _ProCard()
+                          : ref.watch(subscriptionProvider).hasAccess
                           ? AppSurface(
                               onTap: () => context.push(AppRoutes.subscription),
                               child: Row(
@@ -136,6 +140,19 @@ class ProfileScreen extends ConsumerWidget {
                       if (AppConfig.showPremium)
                         MenuItem(
                           Icons.workspace_premium_outlined,
+                          'SharkHire Pro',
+                          trailing: switch (ref
+                              .watch(proStatusProvider)
+                              .value) {
+                            true => 'Pro',
+                            false => 'Free',
+                            null => null,
+                          },
+                          onTap: () => context.push(AppRoutes.pro),
+                        ),
+                      if (AppConfig.showPremium)
+                        MenuItem(
+                          Icons.receipt_long_outlined,
                           'Subscription',
                           trailing: ref.watch(subscriptionProvider).hasAccess
                               ? 'Active'
@@ -472,6 +489,50 @@ class _CvCard extends ConsumerWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// SharkHire Pro on the profile: the plan the backend reports, and a way
+/// to see what Pro adds.
+class _ProCard extends ConsumerWidget {
+  const _ProCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final isPro = ref.watch(proStatusProvider).value;
+    return AppSurface(
+      onTap: () => context.push(AppRoutes.pro),
+      child: Row(
+        children: [
+          Icon(Icons.workspace_premium_outlined, color: AppColors.ocean),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('SharkHire Pro', style: text.titleSmall),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  isPro == true
+                      ? 'Remote jobs and unlimited application links'
+                      : 'Remote jobs, unlimited application links and more',
+                  style: text.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isPro != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            ProStatusBadge(isPro: isPro),
+          ],
+          const SizedBox(width: AppSpacing.xs),
+          Icon(Icons.chevron_right_rounded, color: AppColors.textTertiary),
         ],
       ),
     );

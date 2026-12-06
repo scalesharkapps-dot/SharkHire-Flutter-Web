@@ -42,6 +42,7 @@ import '../../features/saved_jobs/presentation/screens/saved_jobs_screen.dart';
 import '../../features/settings/presentation/screens/account_screens.dart';
 import '../../features/settings/presentation/screens/settings_screens.dart';
 import '../../features/subscription/presentation/providers/subscription_providers.dart';
+import '../../features/subscription/presentation/screens/pro_screen.dart';
 import '../../features/subscription/presentation/screens/subscription_history_screen.dart';
 import '../../features/subscription/presentation/screens/subscription_screen.dart';
 import '../../shared/models/domain_enums.dart';
@@ -149,6 +150,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         AppRoutes.subscriptionHistory,
         (_) => const SubscriptionHistoryScreen(),
       ),
+      _route(AppRoutes.pro, (_) => const ProScreen()),
       _route(AppRoutes.settings, (_) => const SettingsScreen()),
       _route(AppRoutes.privacy, (_) => const PrivacyScreen()),
       _route(AppRoutes.changePassword, (_) => const ChangePasswordScreen()),

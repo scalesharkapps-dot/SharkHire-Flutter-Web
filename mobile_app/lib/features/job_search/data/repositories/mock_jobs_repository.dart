@@ -33,4 +33,16 @@ class MockJobsRepository implements JobsRepository {
           j,
     ];
   }
+
+  @override
+  Future<JobSearchPage> searchPage(
+    String query, {
+    String? city,
+    bool remoteOnly = false,
+    String? cursor,
+  }) async => JobSearchPage(
+    cursor == null
+        ? await search(query, city: city, remoteOnly: remoteOnly)
+        : const [],
+  );
 }

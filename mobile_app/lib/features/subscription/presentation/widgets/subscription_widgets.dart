@@ -6,7 +6,9 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/widgets/app_surface.dart';
+import '../../../authentication/presentation/providers/session_provider.dart';
 import '../../domain/subscription_status.dart';
+import '../providers/pro_access.dart';
 import '../providers/subscription_providers.dart';
 
 /// "N days left in your free trial" (or a payment problem) on Home. The
@@ -90,9 +92,17 @@ class _SubscriptionResumeRefresherState
               .read(subscriptionProvider.notifier)
               .refresh(trigger: 'app_resume');
         }
+        // Pro may have started, ended or been revoked while away.
+        if (ref.read(sessionProvider.select(subscriberOf)) != null) {
+          ref.invalidate(proDetailsProvider);
+        }
       },
     );
   }
+
+  /// The last Pro answer, and for whom, to notice Pro ending.
+  bool? _lastPro;
+  String? _lastUser;
 
   @override
   void dispose() {
@@ -101,5 +111,25 @@ class _SubscriptionResumeRefresherState
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(proDetailsProvider, (_, next) {
+      if (next.isLoading || next.hasError) return;
+      final user = ref.read(sessionProvider).user?.email;
+      final pro = next.value?.isPro;
+      if (pro == null) return;
+      if (_lastPro == true && !pro && _lastUser == user && user != null) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Your Pro access has ended. Remote jobs and unlimited '
+              'application links are off. See Profile > SharkHire Pro.',
+            ),
+          ),
+        );
+      }
+      _lastPro = pro;
+      _lastUser = user;
+    });
+    return widget.child;
+  }
 }

@@ -30,37 +30,55 @@ class ApiJobsRepository implements JobsRepository {
     String query, {
     String? city,
     bool remoteOnly = false,
+  }) async =>
+      (await searchPage(query, city: city, remoteOnly: remoteOnly)).jobs;
+
+  @override
+  Future<JobSearchPage> searchPage(
+    String query, {
+    String? city,
+    bool remoteOnly = false,
+    String? cursor,
   }) async {
     final q = query.trim();
     final c = city?.trim();
     final hasCity = c != null && c.isNotEmpty;
+    String? next;
+    final external = _api
+        .get(
+          ApiEndpoints.jobSearch,
+          query: {
+            if (q.isNotEmpty) 'query': q,
+            if (hasCity) 'city': c,
+            // Pro only; the backend answers 403 PRO_FEATURE_REQUIRED
+            // to anyone else.
+            if (remoteOnly) 'remote_jobs_only': true,
+            'num_pages': 1,
+            'cursor': ?cursor,
+          },
+        )
+        .then((data) {
+          final pagination = data is Map ? data['pagination'] : null;
+          if (pagination is Map && pagination['has_more'] == true) {
+            next = pagination['next_cursor'] as String?;
+          }
+          return [for (final j in apiItems(data)) jobSummaryFromApi(j)];
+        });
     final results = await Future.wait([
-      _api
-          .get(
-            ApiEndpoints.jobSearch,
-            query: {
-              if (q.isNotEmpty) 'query': q,
-              if (hasCity) 'city': c,
-              // Pro only; the backend answers 403 PRO_FEATURE_REQUIRED
-              // to anyone else.
-              if (remoteOnly) 'remote_jobs_only': true,
-              'num_pages': 1,
-            },
-          )
-          .then(
-            (data) => [for (final j in apiItems(data)) jobSummaryFromApi(j)],
-          ),
-      // SharkHire's own jobs: same text, then kept to the city on our side.
-      _sharkHire(q.isEmpty ? null : q).then(
-        (jobs) => [
-          for (final j in jobs)
-            if ((!hasCity || jobInCity(j, c)) &&
-                (!remoteOnly || j.workMode == WorkMode.remote))
-              j,
-        ],
-      ),
+      external,
+      // SharkHire's own jobs (first page only): same text, then kept to the
+      // city on our side.
+      if (cursor == null)
+        _sharkHire(q.isEmpty ? null : q).then(
+          (jobs) => [
+            for (final j in jobs)
+              if ((!hasCity || jobInCity(j, c)) &&
+                  (!remoteOnly || j.workMode == WorkMode.remote))
+                j,
+          ],
+        ),
     ]);
-    return _merge(results);
+    return JobSearchPage(_merge(results), nextCursor: next);
   }
 
   Future<List<JobSummary>> _sharkHire(String? q) async {

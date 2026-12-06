@@ -199,17 +199,23 @@ class HttpApiClient implements ApiClient {
             : NotFoundException(message, code);
       case 429:
         final seconds = int.tryParse(headers['retry-after'] ?? '');
+        final payload = json is Map && json['data'] is Map
+            ? json['data'] as Map
+            : (details is Map ? details : null);
+        final data = payload?.map((k, v) => MapEntry('$k', v));
         throw message == null
             ? RateLimitedException(
                 retryAfter: seconds == null ? null : Duration(seconds: seconds),
                 code: code,
                 remainingAttempts: remaining,
+                data: data,
               )
             : RateLimitedException(
                 retryAfter: seconds == null ? null : Duration(seconds: seconds),
                 message: message,
                 code: code,
                 remainingAttempts: remaining,
+                data: data,
               );
       case 503:
         throw ServerException(switch (code) {

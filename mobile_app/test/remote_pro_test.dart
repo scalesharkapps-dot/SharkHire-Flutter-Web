@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sharkhire/core/network/api_client.dart';
 import 'package:sharkhire/core/network/api_exception.dart';
 import 'package:sharkhire/core/network/auth_token_provider.dart';
@@ -232,10 +233,17 @@ void main() {
       expect(find.text('Unlock Remote Job Opportunities!'), findsNothing);
       expect(find.textContaining('jobs found'), findsOneWidget);
 
-      // Upgrade to Pro opens the existing subscription screen.
+      // Upgrade to Pro opens the Pro screen, which leads to the paywall.
       await tester.tap(find.text('PRO').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Upgrade to Pro'));
+      await tester.pumpAndSettle();
+      expect(find.text('What Pro adds'), findsOneWidget);
+      await scrollTo(
+        tester,
+        find.widgetWithText(FilledButton, 'Upgrade to Pro'),
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Upgrade to Pro'));
       await tester.pumpAndSettle();
       expect(find.text('SharkHire Premium'), findsWidgets);
     });

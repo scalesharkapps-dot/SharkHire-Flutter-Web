@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/network/api_config.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -22,8 +24,12 @@ import '../../../../shared/widgets/status_chip.dart';
 import '../../../applications/presentation/providers/applications_provider.dart';
 import '../../../resume/presentation/providers/cv_provider.dart';
 import '../../../saved_jobs/presentation/providers/saved_jobs_provider.dart';
+import '../../../subscription/presentation/providers/application_links.dart';
 import '../../../subscription/presentation/providers/application_quota.dart';
+import '../../../subscription/presentation/providers/pro_access.dart';
+import '../../../subscription/presentation/widgets/application_link_widgets.dart';
 import '../../../subscription/presentation/widgets/application_quota_widgets.dart';
+import '../../../subscription/presentation/widgets/pro_upgrade_dialog.dart';
 import '../../data/models/job_details.dart';
 import '../../data/repositories/job_details_repository.dart';
 
@@ -80,6 +86,17 @@ class JobDetailsScreen extends ConsumerWidget {
                 message: 'It may have been filled or removed by the employer.',
                 actionLabel: 'Find similar jobs',
                 onAction: () => context.go(AppRoutes.explore),
+              )
+            : isProFeatureRequired(e)
+            // The backend keeps remote jobs for Pro members (403).
+            ? EmptyStateView(
+                icon: Icons.public_rounded,
+                title: 'This remote job is part of Pro',
+                message:
+                    'Pro members can open remote jobs from employers around '
+                    'the world.',
+                actionLabel: 'See Pro',
+                onAction: () => context.push(AppRoutes.pro),
               )
             : ErrorStateView(
                 onRetry: () => ref.invalidate(jobDetailsProvider(jobId)),
@@ -356,13 +373,63 @@ class _MatchCard extends StatelessWidget {
   }
 }
 
-class _ApplyBar extends ConsumerWidget {
+class _ApplyBar extends ConsumerStatefulWidget {
   const _ApplyBar({required this.details});
 
   final JobDetails details;
 
-  Future<void> _openExternal(BuildContext context, WidgetRef ref) async {
-    final url = details.applyUrl;
+  @override
+  ConsumerState<_ApplyBar> createState() => _ApplyBarState();
+}
+
+class _ApplyBarState extends ConsumerState<_ApplyBar> {
+  bool _opening = false;
+
+  JobDetails get details => widget.details;
+
+  /// Opens the employer's application page. With the live backend the link
+  /// comes from `POST /jobs/{id}/apply-link`, which counts it against the
+  /// Free daily allowance (Pro: unlimited); the app never skips that check.
+  Future<void> _openExternal() async {
+    if (_opening) return;
+    String? url;
+    if (ApiConfig.isConfigured) {
+      setState(() => _opening = true);
+      try {
+        final link = await ref
+            .read(applicationLinksRepositoryProvider)
+            .open(details.id);
+        url = link.applyUrl;
+      } on DailyApplicationLimitReached catch (e) {
+        ref.invalidate(applicationLinkUsageProvider);
+        if (mounted) {
+          await showLinkLimitSheet(context, reason: e, jobId: details.id);
+        }
+        return;
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        if (isProFeatureRequired(e)) {
+          recordProRefusal(ref);
+          await showRemoteProDialog(context);
+        } else {
+          AppFeedback.show(context, e.message);
+        }
+        return;
+      } catch (_) {
+        if (mounted) {
+          AppFeedback.show(
+            context,
+            "We couldn't get the application link. Try again",
+          );
+        }
+        return;
+      } finally {
+        if (mounted) setState(() => _opening = false);
+      }
+      ref.invalidate(applicationLinkUsageProvider);
+    } else {
+      url = details.applyUrl;
+    }
     if (url == null) return;
     ref.read(externalApplyClicksProvider.notifier).record(details.id);
     // Best effort: the click is recorded even if tracking fails.
@@ -374,16 +441,16 @@ class _ApplyBar extends ConsumerWidget {
       Uri.parse(url),
       mode: LaunchMode.externalApplication,
     );
-    if (!ok && context.mounted) {
+    if (!ok && mounted) {
       AppFeedback.show(
         context,
-        'We couldn\'t open the employer\'s site. Try again later.',
+        "We couldn't open the employer's site. Try again later",
       );
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final application = ref.watch(
       applicationsProvider.select(
         (apps) => apps
@@ -399,6 +466,11 @@ class _ApplyBar extends ConsumerWidget {
       externalApplyClicksProvider.select((c) => c.contains(details.id)),
     );
     final quota = ref.watch(applicationQuotaProvider);
+    // Free users see today's external-link allowance; Pro is unlimited.
+    final links = details.isInternal
+        ? null
+        : ref.watch(applicationLinkUsageProvider).value;
+    final showLinks = links != null && !links.unlimited && links.limit != null;
 
     Widget primary;
     if (details.isInternal && application != null) {
@@ -426,10 +498,19 @@ class _ApplyBar extends ConsumerWidget {
       );
     } else {
       primary = FilledButton.icon(
-        onPressed: () => _openExternal(context, ref),
-        icon: const Icon(Icons.open_in_new_rounded, size: 20),
+        onPressed: _opening ? null : _openExternal,
+        icon: _opening
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.open_in_new_rounded, size: 20),
         label: Text(
-          clicked ? 'Open employer site again' : 'Apply on employer site',
+          _opening
+              ? 'Getting the link'
+              : clicked
+              ? 'Open employer site again'
+              : 'Apply on employer site',
           overflow: TextOverflow.ellipsis,
         ),
       );
@@ -443,6 +524,15 @@ class _ApplyBar extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 QuotaLine(quota: quota),
+                const SizedBox(height: AppSpacing.sm),
+                button,
+              ],
+            )
+          : showLinks
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LinkUsageLine(usage: links),
                 const SizedBox(height: AppSpacing.sm),
                 button,
               ],

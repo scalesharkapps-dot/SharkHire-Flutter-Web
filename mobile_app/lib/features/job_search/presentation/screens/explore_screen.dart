@@ -51,7 +51,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     // (403 PRO_FEATURE_REQUIRED), switch Remote off and offer Pro.
     ref.listen(exploreResultsProvider, (_, next) {
       if (next.hasError && isProFeatureRequired(next.error)) {
-        ref.read(proDeniedProvider.notifier).deny();
+        recordProRefusal(ref);
         controller.removeRemote();
         showRemoteProDialog(context);
       }
@@ -64,6 +64,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     });
     final total = results.value?.length ?? 0;
     final remaining = total - _visible;
+    // The next page from the server, once every loaded job is showing.
+    final searchKey = ref.watch(exploreSearchKeyProvider);
+    final serverPage = searchKey == null
+        ? null
+        : ref.watch(jobSearchProvider(searchKey)).value;
+    final canLoadMore =
+        remaining <= 0 && results.hasValue && (serverPage?.hasMore ?? false);
 
     // Keep the field in sync when the query is set elsewhere (e.g. Home).
     ref.listen(exploreControllerProvider.select((s) => s.query), (_, q) {
@@ -327,6 +334,59 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     onPressed: () => setState(() => _visible += pageSize),
                     icon: const Icon(Icons.expand_more_rounded),
                     label: Text('Show more jobs ($remaining left)'),
+                  ),
+                ),
+              ),
+
+            if (canLoadMore)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.lg,
+                  AppSpacing.screenHorizontal,
+                  0,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (serverPage!.moreError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Text(
+                            "Couldn't load more jobs. Check your connection and try again",
+                            textAlign: TextAlign.center,
+                            style: text.bodySmall?.copyWith(
+                              color: AppColors.error,
+                            ),
+                          ),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: serverPage.loadingMore
+                            ? null
+                            : () {
+                                setState(() => _visible += pageSize);
+                                ref
+                                    .read(
+                                      jobSearchProvider(searchKey!).notifier,
+                                    )
+                                    .loadMore();
+                              },
+                        icon: serverPage.loadingMore
+                            ? const SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.expand_more_rounded),
+                        label: Text(
+                          serverPage.loadingMore
+                              ? 'Loading more jobs'
+                              : 'Load more jobs',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
