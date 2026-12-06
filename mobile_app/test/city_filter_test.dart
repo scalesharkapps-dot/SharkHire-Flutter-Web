@@ -76,9 +76,29 @@ void main() {
       });
     });
 
-    test('city alone searches without an empty query', () async {
+    // The backend refuses a search without `query` (422 "The submitted
+    // data is invalid"), so a filter-only search sends a broad word.
+    test('city alone sends a broad query, never none', () async {
       await ApiJobsRepository(api).search('', city: 'London');
-      expect(searchQuery(), {'city': 'London', 'num_pages': 1});
+      expect(searchQuery(), {
+        'query': broadSearchQuery,
+        'city': 'London',
+        'num_pages': 1,
+      });
+    });
+
+    test('Remote alone sends a broad query too', () async {
+      await ApiJobsRepository(api).search('', remoteOnly: true);
+      expect(searchQuery(), {
+        'query': broadSearchQuery,
+        'remote_jobs_only': true,
+        'num_pages': 1,
+      });
+    });
+
+    test('a one-letter search is widened the same way', () async {
+      await ApiJobsRepository(api).search('a', city: 'Lahore');
+      expect(searchQuery()['query'], broadSearchQuery);
     });
 
     test('blank city is not sent', () async {

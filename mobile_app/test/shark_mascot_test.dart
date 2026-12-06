@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sharkhire/features/job_search/presentation/widgets/searching_shark.dart';
 import 'package:sharkhire/shared/widgets/shark_loader.dart';
 import 'package:sharkhire/shared/widgets/shark_mascot/svg_path.dart';
 
@@ -47,6 +48,32 @@ void main() {
     );
     // No ticking animation: nothing left to pump.
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  test('Explore search loader says what is being searched', () {
+    expect(SearchingShark.titleFor(), 'Looking for jobs');
+    expect(
+      SearchingShark.titleFor(city: 'Hyderabad'),
+      'Looking for jobs in Hyderabad',
+    );
+    expect(
+      SearchingShark.titleFor(query: 'designer', remote: true),
+      'Looking for remote designer jobs',
+    );
+  });
+
+  testWidgets('Explore search loader shows the detective shark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: SearchingShark(city: 'Hyderabad')),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Looking for jobs in Hyderabad'), findsOneWidget);
+    expect(find.byType(SharkMascot), findsOneWidget);
   });
 }
 

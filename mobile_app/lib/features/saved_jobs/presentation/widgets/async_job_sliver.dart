@@ -21,6 +21,7 @@ class AsyncJobSliver extends StatelessWidget {
     this.skeletonCount = 2,
     this.fillRemaining = false,
     this.padding = AppSpacing.screenPadding,
+    this.loadingHeader,
   });
 
   final AsyncValue<List<JobSummary>> value;
@@ -33,6 +34,9 @@ class AsyncJobSliver extends StatelessWidget {
   /// Centre empty/error states in the remaining viewport (full-page lists).
   final bool fillRemaining;
   final EdgeInsetsGeometry padding;
+
+  /// Shown above the skeleton cards while loading (e.g. the search shark).
+  final Widget? loadingHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,15 @@ class AsyncJobSliver extends StatelessWidget {
       loading: () => SliverPadding(
         padding: padding,
         sliver: SliverToBoxAdapter(
-          child: JobListSkeleton(count: skeletonCount),
+          child: loadingHeader == null
+              ? JobListSkeleton(count: skeletonCount)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    loadingHeader!,
+                    JobListSkeleton(count: skeletonCount),
+                  ],
+                ),
         ),
       ),
       error: (e, _) => state(

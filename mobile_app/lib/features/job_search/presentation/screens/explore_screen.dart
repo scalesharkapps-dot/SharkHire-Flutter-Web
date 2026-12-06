@@ -12,6 +12,7 @@ import '../providers/explore_providers.dart';
 import '../../../subscription/presentation/providers/pro_access.dart';
 import '../../../subscription/presentation/widgets/pro_badge.dart';
 import '../../../subscription/presentation/widgets/pro_upgrade_dialog.dart';
+import '../widgets/searching_shark.dart';
 import '../widgets/city_picker_sheet.dart';
 import '../widgets/explore_filter_sheet.dart';
 
@@ -292,7 +293,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             // Results
             AsyncJobSliver(
               value: results.whenData((jobs) => jobs.take(_visible).toList()),
-              skeletonCount: 3,
+              // A server search shows the detective shark above one card.
+              skeletonCount: searchKey == null ? 3 : 1,
+              loadingHeader: searchKey == null
+                  ? null
+                  : SearchingShark(
+                      query: searchKey.query,
+                      city: cityLabel,
+                      remote: searchKey.remoteOnly,
+                    ),
               onRetry: () {
                 ref.invalidate(allJobsProvider);
                 ref.invalidate(jobSearchProvider);

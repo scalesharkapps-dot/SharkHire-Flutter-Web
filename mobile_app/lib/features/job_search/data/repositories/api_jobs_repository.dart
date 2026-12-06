@@ -14,6 +14,9 @@ import 'jobs_repository.dart';
 /// * A typed search, or a chosen city, calls JSearch (`GET /jobs/search`,
 ///   uses the RapidAPI quota) together with SharkHire jobs matching the
 ///   same text. `city` is sent only when the user picked one.
+/// Sent as `query` when the user filters by city or Remote without typing.
+const broadSearchQuery = 'jobs';
+
 class ApiJobsRepository implements JobsRepository {
   const ApiJobsRepository(this._api);
 
@@ -48,7 +51,10 @@ class ApiJobsRepository implements JobsRepository {
         .get(
           ApiEndpoints.jobSearch,
           query: {
-            if (q.isNotEmpty) 'query': q,
+            // The backend needs `query` (2+ characters). A city-only or
+            // Remote-only search sends a broad word instead of nothing,
+            // which it would refuse with 422.
+            'query': q.length >= 2 ? q : broadSearchQuery,
             if (hasCity) 'city': c,
             // Pro only; the backend answers 403 PRO_FEATURE_REQUIRED
             // to anyone else.
