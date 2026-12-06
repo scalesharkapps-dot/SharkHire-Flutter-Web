@@ -8,7 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sharkhire/core/network/api_client.dart';
 import 'package:sharkhire/core/network/auth_token_provider.dart';
 import 'package:sharkhire/core/network/http_api_client.dart';
+import 'package:sharkhire/core/network/api_exception.dart';
 import 'package:sharkhire/features/job_search/data/repositories/api_jobs_repository.dart';
+import 'package:sharkhire/features/subscription/data/pro_test_access_repository.dart';
+import 'package:sharkhire/features/subscription/presentation/widgets/pro_test_access_card.dart';
 import 'package:sharkhire/features/subscription/presentation/providers/application_links.dart';
 import 'package:sharkhire/features/subscription/presentation/providers/pro_access.dart';
 import 'package:sharkhire/features/subscription/presentation/providers/subscription_providers.dart';
@@ -242,6 +245,59 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  group('Pro test access', () {
+    test('the key is sent once to /pro-test-access/activate', () async {
+      late http.Request sent;
+      final repo = ProTestAccessRepository(
+        _client((r) {
+          sent = r;
+          return _ok({
+            'access_type': 'pro_test',
+            'test_access_enabled': true,
+            'active': true,
+            'expires_at': '2027-01-05T00:00:00Z',
+          });
+        }),
+      );
+      final access = await repo.activate('tester-key');
+      expect(sent.method, 'POST');
+      expect(sent.url.path, '/api/v1/pro-test-access/activate');
+      expect(jsonDecode(sent.body), {'test_key': 'tester-key'});
+      expect(access?.active, isTrue);
+      expect(access?.expiresAt, isNotNull);
+    });
+
+    for (final (code, status, words) in [
+      ('PRO_TEST_ACCESS_DISABLED', 403, 'switched off on the server'),
+      ('INVALID_PRO_TEST_KEY', 403, "key isn't right"),
+      ('PRO_TEST_ACCESS_REVOKED', 403, 'admin'),
+      ('pro_test_access_not_configured', 503, "isn't set up"),
+    ]) {
+      test('$code is explained in plain words', () async {
+        final repo = ProTestAccessRepository(
+          _client(
+            (_) => http.Response(
+              jsonEncode({
+                'success': false,
+                'message': 'x',
+                'error': {'code': code, 'message': 'x'},
+              }),
+              status,
+            ),
+          ),
+        );
+        Object? error;
+        try {
+          await repo.activate('k');
+        } catch (e) {
+          error = e;
+        }
+        expect(error, isA<ApiException>());
+        expect(proTestKeyError(error!), contains(words));
+      });
+    }
   });
 
   group('Pro screen', () {

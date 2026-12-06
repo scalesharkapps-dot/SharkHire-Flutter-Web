@@ -13,6 +13,7 @@ import '../providers/pro_access.dart';
 import '../providers/subscription_providers.dart';
 import '../widgets/application_link_widgets.dart';
 import '../widgets/pro_badge.dart';
+import '../widgets/pro_test_access_card.dart';
 
 /// SharkHire Pro: the user's plan as the backend reports it, today's
 /// application links, what Pro adds, and the way to upgrade.
@@ -31,6 +32,7 @@ class ProScreen extends ConsumerWidget {
     Future<void> refresh() async {
       ref.invalidate(proDetailsProvider);
       ref.invalidate(applicationLinkUsageProvider);
+      ref.invalidate(proTestAccessProvider);
       try {
         await ref.read(proDetailsProvider.future);
       } catch (_) {
@@ -92,6 +94,10 @@ class ProScreen extends ConsumerWidget {
                     const _Comparison(),
                     const SizedBox(height: AppSpacing.xxl),
                     const _UpgradeAction(),
+                    if (signedIn && ApiConfig.isConfigured) ...[
+                      const SizedBox(height: AppSpacing.xxl),
+                      const ProTestAccessCard(),
+                    ],
                   ],
                 ),
               ),

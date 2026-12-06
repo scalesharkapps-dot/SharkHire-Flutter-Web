@@ -79,6 +79,11 @@ abstract final class ApiEndpoints {
   // Subscriptions (live; `status` carries the backend's Pro answer `is_pro`
   // and `pro_source`, checked 6 Dec 2026).
   static const String subscriptionStatus = '$_v1/subscriptions/status';
+
+  // Temporary Pro testing access (no payment). The tester types the key the
+  // backend team gives them; it is sent once and never stored by the app.
+  static const String proTestAccess = '$_v1/pro-test-access';
+  static const String proTestAccessActivate = '$_v1/pro-test-access/activate';
   static const String subscriptionSync = '$_v1/subscriptions/sync';
   static const String subscriptionHistory = '$_v1/subscriptions/history';
   static const String subscriptionRestore = '$_v1/subscriptions/restore';
