@@ -48,9 +48,15 @@ class SharkMascot extends StatefulWidget {
     this.role = SharkRole.swimming,
     this.width = 160,
     this.semanticsLabel,
+    this.cycles,
   });
 
   final SharkRole role;
+
+  /// How many times the motion plays before the shark rests; null loops for
+  /// as long as it is shown (loaders). Empty and error states use a few
+  /// cycles so the screen goes calm.
+  final int? cycles;
   final double width;
 
   /// Read out by screen readers; null hides the shark from them (decor).
@@ -78,8 +84,8 @@ class _SharkMascotState extends State<SharkMascot>
       _c
         ..stop()
         ..value = 0.3;
-    } else if (!_c.isAnimating) {
-      _c.repeat();
+    } else if (!_c.isAnimating && (widget.cycles == null || _c.value == 0)) {
+      _c.repeat(count: widget.cycles);
     }
   }
 
@@ -290,7 +296,11 @@ class _MascotPainter extends CustomPainter {
       _belly,
     );
     _stroke(_bodyPath, _outline, 2);
-    _stroke('M124 58 q-4 9 0 18 M131 57 q-4 9 0 18 M138 58 q-3 8 0 15', _gill, 2);
+    _stroke(
+      'M124 58 q-4 9 0 18 M131 57 q-4 9 0 18 M138 58 q-3 8 0 15',
+      _gill,
+      2,
+    );
     _stroke('M100 48 C120 42 150 44 170 52', _sky, 2.4, opacity: 0.45);
 
     _eye(v);
@@ -465,7 +475,12 @@ class _MascotPainter extends CustomPainter {
           _stroke('M204 99 h11 M204 111 h11 M192 121 h22', _grey, 2);
         });
       case SharkRole.laptop:
-        _shape('M150 70 L224 70 L224 120 L150 120 Z', _ink, stroke: _grey, w: 3);
+        _shape(
+          'M150 70 L224 70 L224 120 L150 120 Z',
+          _ink,
+          stroke: _grey,
+          w: 3,
+        );
         // Code appears line by line, then starts again.
         double typed(double offset) =>
             ((((v * 4 + offset) % 1) * 8).floor() / 8).clamp(0.0, 1.0);

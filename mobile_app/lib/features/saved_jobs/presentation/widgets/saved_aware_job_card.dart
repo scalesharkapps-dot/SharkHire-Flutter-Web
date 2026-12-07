@@ -7,6 +7,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/utils/feedback.dart';
 import '../../../../shared/models/job_summary.dart';
 import '../../../../shared/widgets/job_card.dart';
+import '../../../../shared/widgets/shark_fin.dart';
 import '../providers/saved_jobs_provider.dart';
 
 /// [JobCard] wired to the saved-jobs state, with save/undo feedback.
@@ -29,6 +30,8 @@ class SavedAwareJobCard extends ConsumerWidget {
       onTap: () => context.push(AppRoutes.jobDetails(job.id)),
       onToggleSave: () {
         notifier.toggle(job.id);
+        // A fin swims from the card to the Saved tab.
+        if (!isSaved) flyFinToTab(context);
         AppFeedback.show(
           context,
           isSaved ? 'Removed from saved jobs' : 'Saved to your jobs',

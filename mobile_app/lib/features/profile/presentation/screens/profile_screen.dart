@@ -561,11 +561,8 @@ class _PremiumCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                'SHARKHIRE PREMIUM',
-                style: text.labelSmall?.copyWith(
-                  color: AppColors.ocean,
-                  letterSpacing: 1.2,
-                ),
+                'SharkHire Premium',
+                style: text.labelMedium?.copyWith(color: AppColors.ocean),
               ),
             ],
           ),

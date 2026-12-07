@@ -38,6 +38,7 @@ import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/resume/presentation/screens/cv_review_screen.dart';
 import '../../features/resume/presentation/screens/cv_upload_screen.dart';
+import '../../features/saved_jobs/presentation/providers/saved_jobs_provider.dart';
 import '../../features/saved_jobs/presentation/screens/saved_jobs_screen.dart';
 import '../../features/settings/presentation/screens/account_screens.dart';
 import '../../features/settings/presentation/screens/settings_screens.dart';
@@ -117,8 +118,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Job seeker app
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) =>
-            MainNavigationShell(navigationShell: shell),
+        builder: (context, state, shell) => Consumer(
+          builder: (context, ref, _) => MainNavigationShell(
+            navigationShell: shell,
+            // Saved tab (index 2) shows how many jobs are saved.
+            badges: {2: ref.watch(savedJobIdsProvider).length},
+          ),
+        ),
         branches: [
           _branch(AppRoutes.home, const HomeScreen()),
           _branch(AppRoutes.explore, const ExploreScreen()),

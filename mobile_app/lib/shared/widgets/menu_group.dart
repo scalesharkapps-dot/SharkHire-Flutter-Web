@@ -63,13 +63,8 @@ class MenuGroup extends StatelessWidget {
               bottom: AppSpacing.sm,
             ),
             child: Text(
-              normalCaseTitle ? title! : title!.toUpperCase(),
-              style: normalCaseTitle
-                  ? text.labelMedium?.copyWith(color: AppColors.textSecondary)
-                  : text.labelSmall?.copyWith(
-                      color: AppColors.textTertiary,
-                      letterSpacing: 1.2,
-                    ),
+              title!,
+              style: text.labelMedium?.copyWith(color: AppColors.textSecondary),
             ),
           ),
         AppSurface(

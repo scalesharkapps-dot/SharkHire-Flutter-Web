@@ -150,7 +150,7 @@ class SubscriptionController extends Notifier<SubscriptionStatus> {
           }
           if (next.state != AccessState.error) state = next;
           return next.isPaid
-              ? const SubscriptionFeedback('You\'re subscribed. Welcome!')
+              ? const SubscriptionFeedback("You're subscribed")
               : const SubscriptionFeedback(confirmingPurchaseMessage);
       }
     } finally {

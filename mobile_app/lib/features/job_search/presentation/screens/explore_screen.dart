@@ -278,7 +278,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                     '${j.length} ${j.length == 1 ? 'job' : 'jobs'} '
                                     '${cityLabel == null ? 'found' : 'in $cityLabel'}',
                               ) ??
-                              'Searching…',
+                              // The search shark says what is loading.
+                              (searchKey != null ? '' : 'Searching…'),
                           key: ValueKey(results.value?.length),
                           style: text.titleMedium,
                         ),

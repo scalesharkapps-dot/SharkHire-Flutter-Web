@@ -26,7 +26,7 @@ Future<void> launchEmployer(WidgetTester tester) async {
 void main() {
   testWidgets('Post a job: it is submitted as Pending', (tester) async {
     await launchEmployer(tester);
-    expect(find.text('EMPLOYER DASHBOARD'), findsOneWidget);
+    expect(find.text('Employer dashboard'), findsOneWidget);
 
     await tapText(tester, 'Post a job');
     await tester.pumpAndSettle();

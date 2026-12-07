@@ -285,6 +285,8 @@ class _ApplicationSentScreenState extends ConsumerState<ApplicationSentScreen> {
             ),
             children: [
               const SizedBox(height: AppSpacing.lg),
+              const _SentMoment(),
+              const SizedBox(height: AppSpacing.lg),
               Text('Application sent', style: text.headlineLarge),
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -343,4 +345,94 @@ class _ApplicationSentScreenState extends ConsumerState<ApplicationSentScreen> {
       ),
     );
   }
+}
+
+/// The postman shark swims in with the application, then a check appears.
+/// Plays once.
+class _SentMoment extends StatefulWidget {
+  const _SentMoment();
+
+  @override
+  State<_SentMoment> createState() => _SentMomentState();
+}
+
+class _SentMomentState extends State<_SentMoment>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else if (_c.value == 0) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 120,
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final swim = Curves.easeOutCubic.transform(
+          (_c.value / 0.6).clamp(0.0, 1.0),
+        );
+        final check = Curves.easeOutCubic.transform(
+          ((_c.value - 0.6) / 0.4).clamp(0.0, 1.0),
+        );
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: -40 + 40 * swim,
+              top: 0,
+              child: Opacity(
+                opacity: swim,
+                // The shark settles once it has arrived, so the screen
+                // goes still instead of bobbing forever.
+                child: TickerMode(
+                  enabled: !_c.isCompleted,
+                  child: const SharkMascot(role: SharkRole.postman, width: 180),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 168,
+              top: 64,
+              child: Opacity(
+                opacity: check,
+                child: Transform.scale(
+                  scale: 0.6 + 0.4 * check,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.success,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

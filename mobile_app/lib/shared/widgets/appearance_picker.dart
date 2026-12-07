@@ -23,11 +23,8 @@ class AppearancePicker extends ConsumerWidget {
             bottom: AppSpacing.sm,
           ),
           child: Text(
-            'APPEARANCE',
-            style: text.labelSmall?.copyWith(
-              color: AppColors.textTertiary,
-              letterSpacing: 1.1,
-            ),
+            'Appearance',
+            style: text.labelMedium?.copyWith(color: AppColors.textSecondary),
           ),
         ),
         AppSurface(

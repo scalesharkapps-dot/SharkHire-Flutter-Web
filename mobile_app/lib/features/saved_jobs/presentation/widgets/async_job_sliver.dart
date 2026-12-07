@@ -65,7 +65,11 @@ class AsyncJobSliver extends StatelessWidget {
       error: (e, _) => state(
         ErrorStateView(
           compact: !fillRemaining,
-          message: friendlyErrorMessage(e),
+          // The server's own wording for a refused request ("The submitted
+          // data is invalid") means nothing to a job seeker.
+          message: e is ValidationException
+              ? "We couldn't load these jobs. Change a filter or try again."
+              : friendlyErrorMessage(e),
           onRetry: onRetry,
         ),
       ),

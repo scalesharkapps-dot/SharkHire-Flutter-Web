@@ -66,10 +66,9 @@ class EmployerOverviewScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'EMPLOYER DASHBOARD',
-                      style: text.labelSmall?.copyWith(
+                      'Employer dashboard',
+                      style: text.labelMedium?.copyWith(
                         color: AppColors.ocean,
-                        letterSpacing: 1.2,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),

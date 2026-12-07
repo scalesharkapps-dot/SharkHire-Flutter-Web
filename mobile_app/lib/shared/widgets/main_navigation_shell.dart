@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import 'brand_logo.dart';
+import 'shark_fin.dart';
 
 /// One bottom-navigation tab.
 class ShellTab {
@@ -52,10 +53,33 @@ class MainNavigationShell extends StatelessWidget {
     super.key,
     required this.navigationShell,
     this.tabs = seekerTabs,
+    this.badges = const {},
   });
 
   final StatefulNavigationShell navigationShell;
   final List<ShellTab> tabs;
+
+  /// Counts shown on tabs, by tab index (e.g. saved jobs on Saved).
+  final Map<int, int> badges;
+
+  Widget _icon(int index, IconData icon) {
+    final count = badges[index] ?? 0;
+    if (count <= 0) return Icon(icon);
+    return Badge(
+      label: TweenAnimationBuilder<double>(
+        // Pops in when the count changes (a job was saved).
+        key: ValueKey(count),
+        tween: Tween(begin: 0.6, end: 1),
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        builder: (context, s, child) => Transform.scale(scale: s, child: child),
+        child: Text('$count'),
+      ),
+      backgroundColor: AppColors.teal,
+      textColor: AppColors.navy,
+      child: Icon(icon),
+    );
+  }
 
   void _onTap(int index) {
     navigationShell.goBranch(
@@ -76,6 +100,7 @@ class MainNavigationShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    FinTarget.tabCount = tabs.length;
     final width = MediaQuery.sizeOf(context).width;
     if (width < railBreakpoint) {
       return Scaffold(
@@ -90,16 +115,26 @@ class MainNavigationShell extends StatelessWidget {
               ),
             ),
           ),
-          child: NavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: _onTap,
-            destinations: [
-              for (final t in tabs)
-                NavigationDestination(
-                  icon: Icon(t.icon),
-                  selectedIcon: Icon(t.selectedIcon),
-                  label: t.label,
-                ),
+          child: Stack(
+            // Only the job seeker bar takes flying fins (one key at a time).
+            key: identical(tabs, seekerTabs) ? FinTarget.barKey : null,
+            clipBehavior: Clip.none,
+            children: [
+              NavigationBar(
+                selectedIndex: navigationShell.currentIndex,
+                onDestinationSelected: _onTap,
+                destinations: [
+                  for (final (i, t) in tabs.indexed)
+                    NavigationDestination(
+                      icon: _icon(i, t.icon),
+                      selectedIcon: _icon(i, t.selectedIcon),
+                      label: t.label,
+                    ),
+                ],
+              ),
+              // The signature fin rides the top edge above the open tab
+              // and glides to the next one.
+              _TabFin(index: navigationShell.currentIndex, count: tabs.length),
             ],
           ),
         ),
@@ -145,10 +180,10 @@ class MainNavigationShell extends StatelessWidget {
                       : const SharkMark(size: 32),
                 ),
                 destinations: [
-                  for (final t in tabs)
+                  for (final (i, t) in tabs.indexed)
                     NavigationRailDestination(
-                      icon: Icon(t.icon),
-                      selectedIcon: Icon(t.selectedIcon),
+                      icon: _icon(i, t.icon),
+                      selectedIcon: _icon(i, t.selectedIcon),
                       label: Text(t.label),
                     ),
                 ],
@@ -168,4 +203,37 @@ class MainNavigationShell extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TabFin extends StatelessWidget {
+  const _TabFin({required this.index, required this.count});
+
+  final int index;
+  final int count;
+
+  static const _finWidth = 20.0;
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final slot = box.maxWidth / count;
+        final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            AnimatedPositioned(
+              duration: still
+                  ? Duration.zero
+                  : const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              left: slot * (index + 0.5) - _finWidth / 2,
+              top: -_finWidth * 16 / 24 + 1,
+              child: const ExcludeSemantics(child: SharkFin(width: _finWidth)),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

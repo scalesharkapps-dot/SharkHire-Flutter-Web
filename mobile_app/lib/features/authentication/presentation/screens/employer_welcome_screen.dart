@@ -53,7 +53,7 @@ class EmployerWelcomeScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(width: AppSpacing.xs),
                                 const Expanded(
-                                  child: BoldTopBar(label: 'FOR EMPLOYERS'),
+                                  child: BoldTopBar(label: 'For employers'),
                                 ),
                               ],
                             ),

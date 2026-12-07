@@ -171,12 +171,11 @@ class FitScoreBlock extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'FIT',
+              'Fit',
               style: TextStyle(
                 fontFamily: AppFonts.label,
-                fontWeight: FontWeight.w700,
-                fontSize: 10,
-                letterSpacing: 1,
+                fontWeight: FontWeight.w600,
+                fontSize: 11,
                 color: AppColors.fitLabel,
               ),
             ),

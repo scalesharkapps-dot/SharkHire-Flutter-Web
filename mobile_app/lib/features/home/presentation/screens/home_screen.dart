@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../job_search/data/mock_jobs.dart';
+import '../../../../shared/widgets/shark_refresh.dart';
 import '../../../../shared/models/job_summary.dart';
 import '../../../../shared/widgets/fade_in_up.dart';
 import '../../../../shared/widgets/section_header.dart';
@@ -50,7 +51,7 @@ class HomeScreen extends ConsumerWidget {
       // Light status bar over the navy header band.
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: RefreshIndicator(
+        body: SharkRefresh(
           onRefresh: refresh,
           edgeOffset: MediaQuery.paddingOf(context).top,
           child: CustomScrollView(

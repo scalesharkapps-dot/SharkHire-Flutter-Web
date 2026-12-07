@@ -45,15 +45,15 @@ Future<void> showProRequiredDialog(
   );
 }
 
-/// "Unlock Remote Job Opportunities!": shown when a Free user taps the
-/// Remote filter, or when the backend refuses a remote search or job.
+/// Shown when a Free user taps the Remote filter, or when the backend
+/// refuses a remote search or job.
 Future<void> showRemoteProDialog(BuildContext context) => showProRequiredDialog(
   context,
   icon: Icons.public_rounded,
-  title: 'Unlock Remote Job Opportunities!',
+  title: 'Remote jobs are part of Pro',
   message:
-      'Remote job search is exclusively available to Pro members. '
-      'Upgrade to Pro to explore remote opportunities from around the world.',
-  dismissLabel: 'Maybe Later',
-  upgradeLabel: 'Upgrade to Pro',
+      'Pro members can search remote jobs from employers around the world. '
+      'Free still includes jobs in Pakistan and abroad.',
+  dismissLabel: 'Not now',
+  upgradeLabel: 'See Pro',
 );

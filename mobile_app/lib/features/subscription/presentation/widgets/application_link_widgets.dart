@@ -38,32 +38,55 @@ class LinkUsageLine extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: usage.isUsedUp
-                  ? [
-                      TextSpan(
-                        text: 'Daily limit reached',
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (reset != null)
-                        TextSpan(text: ' · more ${resetLabel(context, reset)}'),
-                    ]
-                  : [
-                      TextSpan(
-                        text: '$left of $limit',
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      TextSpan(text: ' application $noun left today'),
-                    ],
+          // The number ticks over when a link is opened.
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            transitionBuilder: (child, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(
+                position: Tween(
+                  begin: const Offset(0, 0.3),
+                  end: Offset.zero,
+                ).animate(a),
+                child: child,
+              ),
             ),
-            style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [...previous, ?current],
+            ),
+            child: KeyedSubtree(
+              key: ValueKey('${usage.remaining}-${usage.isUsedUp}'),
+              child: Text.rich(
+                TextSpan(
+                  children: usage.isUsedUp
+                      ? [
+                          TextSpan(
+                            text: 'Daily limit reached',
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (reset != null)
+                            TextSpan(
+                              text: ' · more ${resetLabel(context, reset)}',
+                            ),
+                        ]
+                      : [
+                          TextSpan(
+                            text: '$left of $limit',
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          TextSpan(text: ' application $noun left today'),
+                        ],
+                ),
+                style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
           ),
         ),
         if (limit > 0 && limit <= 10) ...[

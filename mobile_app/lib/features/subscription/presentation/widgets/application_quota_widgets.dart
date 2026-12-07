@@ -33,7 +33,10 @@ class QuotaBars extends StatelessWidget {
         children: [
           for (var i = 0; i < limit; i++) ...[
             if (i > 0) const SizedBox(width: 4),
-            Container(
+            // A bar fills in when a link or application is used.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
               width: barWidth,
               height: barHeight,
               decoration: BoxDecoration(

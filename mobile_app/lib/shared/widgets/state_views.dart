@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import 'shark_mascot/shark_mascot.dart';
 
 /// Brand illustration used by empty and error states: an icon in layered
 /// ocean-tinted circles. Consistent everywhere instead of random artwork.
@@ -65,9 +66,28 @@ class EmptyStateView extends StatelessWidget {
     this.onAction,
     this.compact = false,
     this.plain = false,
+    this.shark,
   });
 
   final IconData icon;
+
+  /// The shark shown instead of the icon. Defaults by [icon]: the
+  /// detective for "nothing found", the postman for applications, the
+  /// swimming shark for Saved. Other screens keep the icon.
+  final SharkRole? shark;
+
+  SharkRole? get _shark =>
+      shark ??
+      switch (icon) {
+        Icons.search_off_rounded ||
+        Icons.location_off_outlined ||
+        Icons.person_search_outlined ||
+        Icons.work_outline_rounded => SharkRole.reader,
+        Icons.send_outlined || Icons.inbox_outlined => SharkRole.postman,
+        Icons.bookmark_border_rounded ||
+        Icons.work_off_outlined => SharkRole.swimming,
+        _ => null,
+      };
   final String title;
   final String message;
   final String? actionLabel;
@@ -124,7 +144,10 @@ class EmptyStateView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          StateIllustration(icon: icon),
+          if (_shark case final role?)
+            SharkMascot(role: role, width: compact ? 128 : 160, cycles: 3)
+          else
+            StateIllustration(icon: icon),
           const SizedBox(height: AppSpacing.xl),
           Text(title, style: text.headlineSmall, textAlign: TextAlign.center),
           const SizedBox(height: AppSpacing.sm),
@@ -176,10 +199,11 @@ class ErrorStateView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          StateIllustration(
-            icon: Icons.wifi_off_rounded,
-            tone: AppColors.error,
-            tint: AppColors.errorTint,
+          // The shark naps until the connection is back.
+          SharkMascot(
+            role: SharkRole.sleeping,
+            width: compact ? 128 : 160,
+            cycles: 3,
           ),
           const SizedBox(height: AppSpacing.xl),
           Text(title, style: text.headlineSmall, textAlign: TextAlign.center),

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../shared/widgets/count_up_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -209,17 +210,14 @@ class _Stat extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AnimatedSwitcher(
-              duration: AppDurations.medium,
-              child: Text(
-                value,
-                key: ValueKey(value),
-                style: text.headlineMedium?.copyWith(
-                  fontSize: 24,
-                  height: 1.1,
-                  color: highlight ? AppColors.teal : AppColors.bandInk,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+            // Counts up to the number when Home opens or it changes.
+            CountUpText(
+              int.tryParse(value) ?? 0,
+              style: text.headlineMedium?.copyWith(
+                fontSize: 24,
+                height: 1.1,
+                color: highlight ? AppColors.teal : AppColors.bandInk,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 2),

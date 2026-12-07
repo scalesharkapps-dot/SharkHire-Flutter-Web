@@ -225,18 +225,18 @@ void main() {
       expect(find.bySemanticsLabel('Remote, Pro feature'), findsOneWidget);
       await tester.tap(find.text('PRO').first);
       await tester.pumpAndSettle();
-      expect(find.text('Unlock Remote Job Opportunities!'), findsOneWidget);
+      expect(find.text('Remote jobs are part of Pro'), findsOneWidget);
 
-      // Maybe Later closes it and the filter stays off.
-      await tester.tap(find.text('Maybe Later'));
+      // Not now closes it and the filter stays off.
+      await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
-      expect(find.text('Unlock Remote Job Opportunities!'), findsNothing);
+      expect(find.text('Remote jobs are part of Pro'), findsNothing);
       expect(find.textContaining('jobs found'), findsOneWidget);
 
-      // Upgrade to Pro opens the Pro screen, which leads to the paywall.
+      // See Pro opens the Pro screen, which leads to the paywall.
       await tester.tap(find.text('PRO').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Upgrade to Pro'));
+      await tester.tap(find.text('See Pro'));
       await tester.pumpAndSettle();
       expect(find.text('What Pro adds'), findsOneWidget);
       await scrollTo(
@@ -262,7 +262,7 @@ void main() {
       expect(find.text('PRO'), findsNothing);
       await tester.tap(find.text('Remote').first);
       await tester.pumpAndSettle();
-      expect(find.text('Unlock Remote Job Opportunities!'), findsNothing);
+      expect(find.text('Remote jobs are part of Pro'), findsNothing);
     });
   });
 }

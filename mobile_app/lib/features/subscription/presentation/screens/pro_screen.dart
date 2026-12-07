@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,8 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/widgets/app_surface.dart';
+import '../../../../shared/widgets/fade_in_up.dart';
+import '../../../../shared/widgets/shark_refresh.dart';
 import '../../../authentication/presentation/providers/session_provider.dart';
 import '../providers/application_links.dart';
 import '../providers/pro_access.dart';
@@ -42,7 +46,7 @@ class ProScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('SharkHire Pro')),
-      body: RefreshIndicator(
+      body: SharkRefresh(
         onRefresh: refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -181,27 +185,83 @@ class _StatusCard extends ConsumerWidget {
             'account to keep Pro.',
     ];
 
-    return AppSurface(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  status.isPro ? 'You\'re on Pro' : 'You\'re on Free',
-                  style: text.titleMedium,
+    // When the plan changes (Free to Pro, or Pro ending) the card turns
+    // over to the new plan.
+    return PlanFlip(
+      isPro: status.isPro,
+      child: AppSurface(
+        key: ValueKey(status.isPro),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    status.isPro ? 'You\'re on Pro' : 'You\'re on Free',
+                    style: text.titleMedium,
+                  ),
                 ),
+                ProStatusBadge(isPro: status.isPro),
+              ],
+            ),
+            for (final (i, line) in lines.indexed) ...[
+              const SizedBox(height: AppSpacing.xs),
+              // Lines arrive one after another after the card turns.
+              FadeInUp(
+                delay: Duration(milliseconds: 120 * i),
+                child: Text(line, style: muted),
               ),
-              ProStatusBadge(isPro: status.isPro),
             ],
-          ),
-          for (final line in lines) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(line, style: muted),
           ],
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// Turns [child] over like a card when [isPro] changes. Shows the new
+/// plan straight away when motion is reduced.
+class PlanFlip extends StatelessWidget {
+  const PlanFlip({super.key, required this.isPro, required this.child});
+
+  final bool isPro;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 600),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (current, previous) =>
+          Stack(children: [...previous, ?current]),
+      transitionBuilder: (child, animation) {
+        final incoming = child.key == ValueKey(isPro);
+        return AnimatedBuilder(
+          animation: animation,
+          child: child,
+          builder: (context, child) {
+            // Old face turns away during the first half, new face turns in
+            // during the second half.
+            final t = animation.value;
+            final visible = incoming ? t >= 0.5 : t > 0.5;
+            final angle = (1 - t) * math.pi * (incoming ? 1 : -1);
+            return Opacity(
+              opacity: visible ? 1 : 0,
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0015)
+                  ..rotateY(visible ? angle : 0),
+                child: child,
+              ),
+            );
+          },
+        );
+      },
+      child: child,
     );
   }
 }

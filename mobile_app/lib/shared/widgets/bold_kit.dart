@@ -85,9 +85,9 @@ class BoldTopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontFamily: AppFonts.label,
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-                letterSpacing: 2,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                letterSpacing: 0.2,
                 color: Bold.muted,
               ),
             ),
