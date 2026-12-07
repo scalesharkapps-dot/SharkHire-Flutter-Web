@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_routes.dart';
+import '../../../../core/storage/device_prefs.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../job_search/data/mock_jobs.dart';
 import '../../../../shared/widgets/shark_refresh.dart';
@@ -47,6 +48,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// New jobs that arrived while the user was scrolled down.
   int _fresh = 0;
 
+  /// First Home visit on this device: the job cards surface one by one.
+  bool _intro = false;
+  static const _introKey = 'home_intro_seen';
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +61,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
     _scroll.addListener(() {
       if (_fresh > 0 && _scroll.offset < 120) setState(() => _fresh = 0);
+    });
+    final prefs = ref.read(devicePrefsProvider);
+    prefs.read(_introKey).then((seen) {
+      if (seen != null || !mounted) return;
+      setState(() => _intro = true);
+      prefs.write(_introKey, '1');
     });
   }
 
@@ -172,6 +183,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     value: recommended,
                     onRetry: refresh,
                     swipeActions: true,
+                    intro: _intro,
                     empty: _noMatches,
                   ),
 

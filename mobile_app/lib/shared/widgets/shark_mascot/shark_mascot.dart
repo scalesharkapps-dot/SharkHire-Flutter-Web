@@ -36,6 +36,9 @@ enum SharkRole {
 
   /// Guard cap and a key: signing in, checking a link.
   guard,
+
+  /// Eyes shut behind its fin: shown while a password is being typed.
+  shy,
 }
 
 /// The friendly SharkHire shark (side view, facing right) acting out [role].
@@ -311,16 +314,28 @@ class _MascotPainter extends CustomPainter {
     _mouth();
     _head(wave);
 
-    // Side fin, paddling.
-    _rotated(
-      116,
-      94,
-      sleeping ? 0 : 7 * wave(4),
-      () => _shape(
-        'M112 92 C110 110 100 120 88 126 C106 124 124 112 132 98 Z',
-        _fin,
-      ),
-    );
+    // Side fin, paddling (raised over the eyes when shy).
+    if (role == SharkRole.shy) {
+      _rotated(
+        120,
+        94,
+        3 * wave(4),
+        () => _shape(
+          'M116 94 C122 74 140 58 166 54 C164 64 150 76 128 98 Z',
+          _fin,
+        ),
+      );
+    } else {
+      _rotated(
+        116,
+        94,
+        sleeping ? 0 : 7 * wave(4),
+        () => _shape(
+          'M112 92 C110 110 100 120 88 126 C106 124 124 112 132 98 Z',
+          _fin,
+        ),
+      );
+    }
 
     _front(v, wave);
     canvas.restore();
@@ -331,7 +346,7 @@ class _MascotPainter extends CustomPainter {
 
   void _eye(double v) {
     switch (role) {
-      case SharkRole.sleeping:
+      case SharkRole.sleeping || SharkRole.shy:
         _stroke('M144 63 Q152 69 160 63', _outline, 3);
       case SharkRole.skills:
         _stroke('M144 65 Q152 56 160 65', _outline, 3);

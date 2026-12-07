@@ -14,7 +14,9 @@ import '../../../../shared/widgets/form_fields.dart';
 import '../../../../shared/widgets/skeleton.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../data/models/resume_models.dart';
+import '../../../job_search/presentation/providers/explore_providers.dart';
 import '../providers/cv_provider.dart';
+import '../widgets/cv_dive_moment.dart';
 
 /// Review and correct the profile extracted from the CV before it is used
 /// for matching (guide §3.5, mockup 4.2).
@@ -86,8 +88,10 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
     }
     if (!mounted) return;
     setState(() => _saving = false);
-    AppFeedback.show(context, 'Profile saved. Your matches are updated.');
-    context.go(AppRoutes.home);
+    // Rank jobs again for the new CV while the moment plays.
+    ref.invalidate(allJobsProvider);
+    await showCvDiveMoment(context);
+    if (mounted) context.go(AppRoutes.home);
   }
 
   Future<void> _editExperience([int? index]) async {

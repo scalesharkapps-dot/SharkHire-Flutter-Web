@@ -11,7 +11,9 @@ import '../../../../shared/widgets/form_fields.dart';
 import '../../../../shared/widgets/pressable.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../providers/session_provider.dart';
+import '../widgets/auth_moments.dart';
 import '../widgets/auth_scaffold.dart';
+import '../../../../shared/widgets/fade_in_up.dart';
 
 /// Account creation with the job seeker / employer choice (guide §3.5, 4.1).
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -30,6 +32,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
+
+  /// Goes up on every failed attempt, to shake the password field.
+  int _failures = 0;
   late AppRole _role = widget.initialRole;
   bool _loading = false;
   String? _error;
@@ -39,6 +45,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -59,7 +66,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             role: _role,
           );
     } on AuthFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _failures++;
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -78,7 +90,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return AuthScaffold(
       title: 'Create your account',
       subtitle: 'It takes a minute. You can upload your CV right after.',
-      showBrandMark: false,
+      leading: ShyShark(passwordFocus: _passwordFocus),
       footer: AuthFooterLink(
         prompt: 'Already have an account?',
         action: 'Log in',
@@ -92,7 +104,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_error != null) ...[
-                  InlineBanner(message: _error!, tone: BannerTone.error),
+                  FadeInUp(
+                    key: ValueKey(_failures),
+                    child: InlineBanner(
+                      message: _error!,
+                      tone: BannerTone.error,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                 ],
                 const FieldLabel('I am a', sentenceCase: true),
@@ -142,13 +160,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   validator: Validators.email,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                PasswordField(
-                  controller: _password,
-                  sentenceCaseLabel: true,
-                  validator: Validators.password,
-                  autofillHints: const [AutofillHints.newPassword],
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _submit(),
+                ShakeOnChange(
+                  trigger: _failures,
+                  child: PasswordField(
+                    controller: _password,
+                    focusNode: _passwordFocus,
+                    sentenceCaseLabel: true,
+                    validator: Validators.password,
+                    autofillHints: const [AutofillHints.newPassword],
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => _submit(),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 _StrengthMeter(

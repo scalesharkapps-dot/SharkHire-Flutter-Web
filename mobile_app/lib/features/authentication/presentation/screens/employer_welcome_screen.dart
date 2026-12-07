@@ -93,19 +93,26 @@ class EmployerWelcomeScreen extends StatelessWidget {
                             ),
                             const Spacer(),
                             const SizedBox(height: AppSpacing.xxl),
-                            BoldPrimaryButton(
-                              label: 'Create employer account',
-                              onPressed: () =>
-                                  context.push(AppRoutes.registerEmployer),
+                            FadeInUp(
+                              delay: const Duration(milliseconds: 240),
+                              child: BoldPrimaryButton(
+                                label: 'Create employer account',
+                                onPressed: () =>
+                                    context.push(AppRoutes.registerEmployer),
+                              ),
                             ),
                             const SizedBox(height: AppSpacing.sm),
-                            Center(
-                              child: TextButton(
-                                onPressed: () => context.push(AppRoutes.login),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Bold.ink,
+                            FadeInUp(
+                              delay: const Duration(milliseconds: 320),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: () =>
+                                      context.push(AppRoutes.login),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: Bold.ink,
+                                  ),
+                                  child: const Text('Already hiring? Log in'),
                                 ),
-                                child: const Text('Already hiring? Log in'),
                               ),
                             ),
                           ],

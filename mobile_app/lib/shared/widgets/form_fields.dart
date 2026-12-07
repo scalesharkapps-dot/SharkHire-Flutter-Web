@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import 'focus_fin.dart';
 import 'shark_loader.dart';
 
 /// Small uppercase label shown above inputs (as in the guide mockups).
@@ -73,12 +74,14 @@ class AppTextField extends StatelessWidget {
     this.inputFormatters,
     this.initialValue,
     this.sentenceCaseLabel = false,
+    this.focusNode,
   });
 
   final String label;
 
   /// Label as written ("Email") instead of uppercase.
   final bool sentenceCaseLabel;
+  final FocusNode? focusNode;
   final TextEditingController? controller;
   final String? hint;
   final FormFieldValidator<String>? validator;
@@ -106,28 +109,33 @@ class AppTextField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         FieldLabel(label, optional: optional, sentenceCase: sentenceCaseLabel),
-        TextFormField(
-          controller: controller,
-          initialValue: initialValue,
-          validator: validator,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          autofillHints: autofillHints,
-          obscureText: obscureText,
-          onFieldSubmitted: onSubmitted,
-          onChanged: onChanged,
-          maxLines: obscureText ? 1 : maxLines,
-          minLines: minLines,
-          maxLength: maxLength,
-          enabled: enabled,
-          textCapitalization: textCapitalization,
-          inputFormatters: inputFormatters,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          style: Theme.of(context).textTheme.bodyLarge,
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
-            suffixIcon: suffix,
+        FocusFin(
+          child: TextFormField(
+            controller: controller,
+            focusNode: focusNode,
+            initialValue: initialValue,
+            validator: validator,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            autofillHints: autofillHints,
+            obscureText: obscureText,
+            onFieldSubmitted: onSubmitted,
+            onChanged: onChanged,
+            maxLines: obscureText ? 1 : maxLines,
+            minLines: minLines,
+            maxLength: maxLength,
+            enabled: enabled,
+            textCapitalization: textCapitalization,
+            inputFormatters: inputFormatters,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            style: Theme.of(context).textTheme.bodyLarge,
+            decoration: InputDecoration(
+              hintText: hint,
+              prefixIcon: prefixIcon == null
+                  ? null
+                  : Icon(prefixIcon, size: 20),
+              suffixIcon: suffix,
+            ),
           ),
         ),
       ],
@@ -147,10 +155,12 @@ class PasswordField extends StatefulWidget {
     this.textInputAction = TextInputAction.done,
     this.autofillHints = const [AutofillHints.password],
     this.sentenceCaseLabel = false,
+    this.focusNode,
   });
 
   final TextEditingController controller;
   final String label;
+  final FocusNode? focusNode;
 
   /// Label as written ("Password") instead of uppercase.
   final bool sentenceCaseLabel;
@@ -173,6 +183,7 @@ class _PasswordFieldState extends State<PasswordField> {
       label: widget.label,
       sentenceCaseLabel: widget.sentenceCaseLabel,
       controller: widget.controller,
+      focusNode: widget.focusNode,
       validator: widget.validator,
       obscureText: _hidden,
       prefixIcon: Icons.lock_outline_rounded,
@@ -192,7 +203,7 @@ class _PasswordFieldState extends State<PasswordField> {
   }
 }
 
-/// Full-width primary button that shows a spinner while [loading].
+/// Full-width primary button. While [loading], a fin swims across it.
 class LoadingButton extends StatelessWidget {
   const LoadingButton({
     super.key,
@@ -214,7 +225,20 @@ class LoadingButton extends StatelessWidget {
     final child = AnimatedSwitcher(
       duration: AppDurations.fast,
       child: loading
-          ? const SharkMascot(key: ValueKey('spinner'), width: 46)
+          ? Builder(
+              key: const ValueKey('spinner'),
+              builder: (context) {
+                final ink =
+                    DefaultTextStyle.of(context).style.color ?? AppColors.white;
+                return SharkSwim(
+                  width: 140,
+                  finSize: 14,
+                  color: ink,
+                  trackColor: ink.withValues(alpha: 0.25),
+                  semanticsLabel: '$label, in progress',
+                );
+              },
+            )
           : Row(
               key: const ValueKey('label'),
               mainAxisSize: MainAxisSize.min,

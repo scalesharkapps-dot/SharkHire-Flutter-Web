@@ -7,6 +7,7 @@ import '../../../../shared/models/job_summary.dart';
 import '../../../../shared/widgets/fade_in_up.dart';
 import '../../../../shared/widgets/skeleton.dart';
 import '../../../../shared/widgets/state_views.dart';
+import '../../../../shared/widgets/surface_in.dart';
 import '../providers/hidden_jobs_provider.dart';
 import 'saved_aware_job_card.dart';
 import 'swipeable_job_card.dart';
@@ -26,6 +27,7 @@ class AsyncJobSliver extends ConsumerWidget {
     this.loadingHeader,
     this.swipeActions = false,
     this.footer,
+    this.intro = false,
   });
 
   final AsyncValue<List<JobSummary>> value;
@@ -48,6 +50,10 @@ class AsyncJobSliver extends ConsumerWidget {
 
   /// Shown under a non-empty list (e.g. [EndOfList]).
   final Widget? footer;
+
+  /// First visit: the cards surface one by one with a small bounce,
+  /// instead of the usual quick fade.
+  final bool intro;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -104,10 +110,10 @@ class AsyncJobSliver extends ConsumerWidget {
             ),
             itemBuilder: (context, i) => i == jobs.length
                 ? footer!
-                : FadeInUp(
-                    key: ValueKey(jobs[i].id),
-                    delay: Duration(milliseconds: 60 * i.clamp(0, 6)),
-                    child: swipeActions
+                : _entrance(
+                    i,
+                    jobs[i].id,
+                    swipeActions
                         ? SwipeableJobCard(job: jobs[i])
                         : SavedAwareJobCard(job: jobs[i]),
                   ),
@@ -116,4 +122,16 @@ class AsyncJobSliver extends ConsumerWidget {
       },
     );
   }
+
+  Widget _entrance(int i, String id, Widget card) => intro
+      ? SurfaceIn(
+          key: ValueKey('intro-$id'),
+          delay: Duration(milliseconds: 150 * i.clamp(0, 6)),
+          child: card,
+        )
+      : FadeInUp(
+          key: ValueKey(id),
+          delay: Duration(milliseconds: 60 * i.clamp(0, 6)),
+          child: card,
+        );
 }

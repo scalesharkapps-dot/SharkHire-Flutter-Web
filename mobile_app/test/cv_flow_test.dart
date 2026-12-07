@@ -101,6 +101,11 @@ void main() {
     expect(find.text('SQL'), findsNothing);
 
     await tapLabel(tester, 'Confirm and see my matches');
+    // The CV dives in and the ranked jobs are counted, then on to Home.
+    await pumpUntil(tester, () => isShown(find.text('Your CV is in')));
+    await pumpUntil(tester, () => isShown(find.text('jobs ranked for you')));
+    await tester.pumpAndSettle();
+    await tapLabel(tester, 'See my jobs');
     await pumpUntil(
       tester,
       () => isShown(find.text('Senior Flutter Developer')),

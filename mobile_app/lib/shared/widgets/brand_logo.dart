@@ -5,6 +5,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 
+/// Hero tag shared by the splash logo and the welcome page logo, so the
+/// logo glides from one to the other instead of the page cutting over.
+const brandMarkHeroTag = 'brand-mark';
+
 /// The official Scale Shark shark mark.
 ///
 /// The artwork has a transparent background, so it sits on any surface.

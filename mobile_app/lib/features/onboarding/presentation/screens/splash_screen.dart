@@ -128,7 +128,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   opacity: _markFade,
                   child: SlideTransition(
                     position: _markSlide,
-                    child: const SharkBadge(size: _badgeSize),
+                    child: const Hero(
+                      tag: brandMarkHeroTag,
+                      child: SharkBadge(size: _badgeSize),
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),

@@ -13,7 +13,9 @@ import '../../../../shared/widgets/form_fields.dart';
 import '../../data/login_preferences.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../providers/session_provider.dart';
+import '../widgets/auth_moments.dart';
 import '../widgets/auth_scaffold.dart';
+import '../../../../shared/widgets/fade_in_up.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -26,6 +28,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
+
+  /// Goes up on every failed attempt, to shake the password field.
+  int _failures = 0;
   bool _loading = false;
   bool _rememberMe = true;
   String? _error;
@@ -52,6 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -75,7 +82,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       TextInput.finishAutofillContext(shouldSave: _rememberMe);
       // The router redirects to the right place for this user.
     } on AuthFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _failures++;
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -98,7 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       title: 'Log in to SharkHire',
-      showBrandMark: false,
+      leading: ShyShark(passwordFocus: _passwordFocus),
       subtitle: 'Log in to see your matches and applications.',
       footer: AuthFooterLink(
         prompt: 'New to SharkHire?',
@@ -113,7 +125,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_error != null) ...[
-                  InlineBanner(message: _error!, tone: BannerTone.error),
+                  FadeInUp(
+                    key: ValueKey(_failures),
+                    child: InlineBanner(
+                      message: _error!,
+                      tone: BannerTone.error,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                 ],
                 AppTextField(
@@ -127,12 +145,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   validator: Validators.email,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                PasswordField(
-                  controller: _password,
-                  sentenceCaseLabel: true,
-                  validator: (v) =>
-                      (v == null || v.isEmpty) ? 'Enter your password' : null,
-                  onSubmitted: (_) => _submit(),
+                ShakeOnChange(
+                  trigger: _failures,
+                  child: PasswordField(
+                    controller: _password,
+                    focusNode: _passwordFocus,
+                    sentenceCaseLabel: true,
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Enter your password' : null,
+                    onSubmitted: (_) => _submit(),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Row(

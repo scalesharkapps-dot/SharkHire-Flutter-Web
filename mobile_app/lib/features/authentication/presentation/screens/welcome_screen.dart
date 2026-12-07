@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/fade_in_up.dart';
 import '../../../../shared/widgets/bold_kit.dart';
+import '../widgets/welcome_moments.dart';
 
 /// First screen for signed-out users (Bold concept): a big statement, the
 /// brand mark, and the two ways in.
@@ -16,7 +17,6 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -42,7 +42,7 @@ class WelcomeScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const BoldTopBar(),
+                            const FadeInUp(child: BoldTopBar()),
                             const SizedBox(height: 40),
                             const FadeInUp(
                               child: BoldHeadline(
@@ -55,25 +55,30 @@ class WelcomeScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: AppSpacing.xxl),
-                            FadeInUp(
-                              delay: const Duration(milliseconds: 80),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Container(
-                                    width: 132,
-                                    height: 132,
-                                    decoration: const BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.all(
-                                        Radius.circular(30),
-                                      ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Container(
+                                  width: 132,
+                                  height: 132,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(30),
                                     ),
-                                    alignment: Alignment.center,
-                                    child: const SharkMark(size: 116),
                                   ),
-                                  const SizedBox(width: AppSpacing.lg),
-                                  Expanded(
+                                  alignment: Alignment.center,
+                                  // Same Hero as the splash logo: it glides
+                                  // in from the splash instead of popping.
+                                  child: const Hero(
+                                    tag: brandMarkHeroTag,
+                                    child: SharkMark(size: 116),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.lg),
+                                Expanded(
+                                  child: FadeInUp(
+                                    delay: const Duration(milliseconds: 80),
                                     child: Padding(
                                       padding: const EdgeInsets.only(bottom: 4),
                                       child: Column(
@@ -90,76 +95,57 @@ class WelcomeScreen extends StatelessWidget {
                                             ),
                                           ),
                                           const SizedBox(height: 6),
-                                          Text(
-                                            'Upload once. Every job '
-                                            'worldwide is ranked for you.',
-                                            style: text.bodyMedium?.copyWith(
-                                              color: Bold.muted,
-                                              height: 1.4,
-                                            ),
-                                          ),
+                                          const RankedJobsPreview(),
                                         ],
                                       ),
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                            const Spacer(),
-                            const SizedBox(height: AppSpacing.xxl),
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  const TextSpan(text: 'Jobs from '),
-                                  TextSpan(
-                                    text:
-                                        'LinkedIn, Indeed, Glassdoor, '
-                                        'ZipRecruiter, Monster, CareerBuilder',
-                                    style: text.bodySmall?.copyWith(
-                                      color: Bold.ink,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const TextSpan(text: ' & more'),
-                                ],
-                              ),
-                              textAlign: TextAlign.center,
-                              style: text.bodySmall?.copyWith(
-                                color: Bold.muted,
-                                height: 1.45,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: BoldPrimaryButton(
-                                    label: 'Create account',
-                                    onPressed: () =>
-                                        context.push(AppRoutes.register),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                SizedBox(
-                                  width: 120,
-                                  child: BoldSecondaryButton(
-                                    label: 'Log in',
-                                    onPressed: () =>
-                                        context.push(AppRoutes.login),
-                                  ),
                                 ),
                               ],
                             ),
+                            const Spacer(),
+                            const SizedBox(height: AppSpacing.xxl),
+                            const FadeInUp(
+                              delay: Duration(milliseconds: 160),
+                              child: JobSourcesLine(),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            FadeInUp(
+                              delay: const Duration(milliseconds: 240),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: BoldPrimaryButton(
+                                      label: 'Create account',
+                                      onPressed: () =>
+                                          context.push(AppRoutes.register),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  SizedBox(
+                                    width: 120,
+                                    child: BoldSecondaryButton(
+                                      label: 'Log in',
+                                      onPressed: () =>
+                                          context.push(AppRoutes.login),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                             const SizedBox(height: AppSpacing.md),
-                            Center(
-                              child: TextButton(
-                                onPressed: () =>
-                                    context.push(AppRoutes.employerWelcome),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Bold.ink,
-                                ),
-                                child: const Text(
-                                  'Hiring? Create an employer account',
+                            FadeInUp(
+                              delay: const Duration(milliseconds: 320),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: () =>
+                                      context.push(AppRoutes.employerWelcome),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: Bold.ink,
+                                  ),
+                                  child: const Text(
+                                    'Hiring? Create an employer account',
+                                  ),
                                 ),
                               ),
                             ),
