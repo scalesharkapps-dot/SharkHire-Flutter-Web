@@ -181,11 +181,7 @@ class _CvReadingViewState extends State<CvReadingView> {
                 child: child,
               ),
             ),
-            child: SharkMascot(
-              key: ValueKey(_role),
-              role: _role,
-              width: 168,
-            ),
+            child: SharkMascot(key: ValueKey(_role), role: _role, width: 168),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -308,7 +304,25 @@ class _CvPage extends StatelessWidget {
     const label = Color(0xFF4B5D70);
 
     return ExcludeSemantics(
-      child: Container(
+      child: Stack(
+        children: [
+          _paper(paper, dark, rule, ruleDone, label),
+          // A teal line passes down the page while it is being read.
+          if (active != null) const Positioned.fill(child: _ScanLine()),
+        ],
+      ),
+    );
+  }
+
+  Widget _paper(
+    Color paper,
+    bool dark,
+    Color rule,
+    Color ruleDone,
+    Color label,
+  ) {
+    return Builder(
+      builder: (context) => Container(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
         decoration: BoxDecoration(
           color: paper,
@@ -391,6 +405,73 @@ class _CvPage extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ScanLine extends StatefulWidget {
+  const _ScanLine();
+
+  @override
+  State<_ScanLine> createState() => _ScanLineState();
+}
+
+class _ScanLineState extends State<_ScanLine>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return const SizedBox.shrink();
+    }
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = Curves.easeInOut.transform(_c.value);
+          return Align(
+            alignment: Alignment(0, -1 + 2 * t),
+            child: Opacity(
+              opacity: (1 - (2 * t - 1).abs() * 0.6),
+              child: Container(
+                height: 2,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.teal,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.teal.withValues(alpha: 0.25),
+                      blurRadius: 6,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

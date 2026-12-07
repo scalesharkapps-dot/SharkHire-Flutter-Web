@@ -14,6 +14,8 @@ import '../../../../shared/widgets/state_views.dart';
 import '../../../../shared/widgets/status_chip.dart';
 import '../../data/models/application.dart';
 import '../providers/applications_provider.dart';
+import '../widgets/stage_fin.dart';
+import '../widgets/weekly_goal_card.dart';
 import '../../../../shared/widgets/shark_loader.dart';
 
 enum _Filter { all, active, closed }
@@ -77,6 +79,8 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
+                    const WeeklyGoalCard(),
+                    const SizedBox(height: AppSpacing.lg),
                     ChoiceChipGroup<_Filter>(
                       options: _Filter.values,
                       selected: {_filter},
@@ -170,6 +174,31 @@ class ApplicationCard extends StatelessWidget {
               ),
             ],
           ),
+          if (stageIndexOf(a) case final stage?) ...[
+            const SizedBox(height: AppSpacing.md),
+            StageFin(index: stage, count: applicationFlow.length, finWidth: 15),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                for (var i = 0; i < applicationFlow.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  Expanded(
+                    child: Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: i <= stage
+                            ? (AppColors.isDark
+                                  ? AppColors.teal
+                                  : AppColors.ocean)
+                            : AppColors.tonal,
+                        borderRadius: AppRadius.pillAll,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
           if (a.history.last.note != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(

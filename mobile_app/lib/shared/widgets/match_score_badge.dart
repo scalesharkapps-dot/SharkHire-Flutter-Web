@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import 'sonar_ping.dart';
 
 /// Match strength tiers (aligned with the guide: 80+ strong, 65+ good).
 enum MatchTier {
@@ -249,9 +250,17 @@ class FitTicks extends StatelessWidget {
 /// Big "92%" fit number with the tier line and ticks: the fit card header
 /// used on Job details and the employer's Candidate screen.
 class FitScoreHeader extends StatelessWidget {
-  const FitScoreHeader({super.key, required this.score, this.caption});
+  const FitScoreHeader({
+    super.key,
+    required this.score,
+    this.caption,
+    this.sonar = false,
+  });
 
   final int score;
+
+  /// Count the number up with sonar rings going out behind it (job details).
+  final bool sonar;
 
   /// Line under the number; defaults to "Strong fit with your CV".
   final String? caption;
@@ -266,22 +275,23 @@ class FitScoreHeader extends StatelessWidget {
       excludeSemantics: true,
       child: Row(
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '${score.clamp(0, 100)}'),
-                const TextSpan(text: '%', style: TextStyle(fontSize: 22)),
-              ],
-            ),
-            style: TextStyle(
-              fontFamily: AppFonts.display,
-              fontSize: 40,
-              height: 1,
-              letterSpacing: -1,
-              color: AppColors.isDark ? AppColors.teal : AppColors.ocean,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+          if (sonar)
+            SonarPing(
+              size: 64,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(
+                  begin: MediaQuery.maybeDisableAnimationsOf(context) ?? false
+                      ? score.toDouble()
+                      : 0,
+                  end: score.toDouble(),
+                ),
+                duration: const Duration(milliseconds: 1100),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => _number(v.round()),
+              ),
+            )
+          else
+            _number(score),
           const SizedBox(width: AppSpacing.lg),
           Expanded(
             child: Column(
@@ -297,4 +307,21 @@ class FitScoreHeader extends StatelessWidget {
       ),
     );
   }
+
+  Widget _number(int value) => Text.rich(
+    TextSpan(
+      children: [
+        TextSpan(text: '${value.clamp(0, 100)}'),
+        const TextSpan(text: '%', style: TextStyle(fontSize: 22)),
+      ],
+    ),
+    style: TextStyle(
+      fontFamily: AppFonts.display,
+      fontSize: 40,
+      height: 1,
+      letterSpacing: -1,
+      color: AppColors.isDark ? AppColors.teal : AppColors.ocean,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
+  );
 }

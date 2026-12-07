@@ -7,12 +7,14 @@ import '../../../../shared/models/job_summary.dart';
 import '../../../../shared/widgets/fade_in_up.dart';
 import '../../../../shared/widgets/skeleton.dart';
 import '../../../../shared/widgets/state_views.dart';
+import '../providers/hidden_jobs_provider.dart';
 import 'saved_aware_job_card.dart';
+import 'swipeable_job_card.dart';
 
 /// One sliver that renders an async job list with consistent loading,
 /// error, empty and data states. Used by Home, Explore and Saved so every
 /// job list in the app behaves the same.
-class AsyncJobSliver extends StatelessWidget {
+class AsyncJobSliver extends ConsumerWidget {
   const AsyncJobSliver({
     super.key,
     required this.value,
@@ -22,6 +24,8 @@ class AsyncJobSliver extends StatelessWidget {
     this.fillRemaining = false,
     this.padding = AppSpacing.screenPadding,
     this.loadingHeader,
+    this.swipeActions = false,
+    this.footer,
   });
 
   final AsyncValue<List<JobSummary>> value;
@@ -38,8 +42,18 @@ class AsyncJobSliver extends StatelessWidget {
   /// Shown above the skeleton cards while loading (e.g. the search shark).
   final Widget? loadingHeader;
 
+  /// Swipe right to save, left to hide (Home and Explore). Hidden jobs are
+  /// left out of the list.
+  final bool swipeActions;
+
+  /// Shown under a non-empty list (e.g. [EndOfList]).
+  final Widget? footer;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = swipeActions
+        ? ref.watch(hiddenJobIdsProvider)
+        : const <String>{};
     Widget state(Widget child) => fillRemaining
         ? SliverFillRemaining(hasScrollBody: false, child: child)
         : SliverPadding(
@@ -73,21 +87,33 @@ class AsyncJobSliver extends StatelessWidget {
           onRetry: onRetry,
         ),
       ),
-      data: (jobs) => jobs.isEmpty
-          ? state(empty)
-          : SliverPadding(
-              padding: padding,
-              sliver: SliverList.separated(
-                itemCount: jobs.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(height: AppSpacing.md),
-                itemBuilder: (context, i) => FadeInUp(
-                  key: ValueKey(jobs[i].id),
-                  delay: Duration(milliseconds: 60 * i.clamp(0, 6)),
-                  child: SavedAwareJobCard(job: jobs[i]),
-                ),
-              ),
+      data: (all) {
+        final jobs = hidden.isEmpty
+            ? all
+            : [
+                for (final j in all)
+                  if (!hidden.contains(j.id)) j,
+              ];
+        if (jobs.isEmpty) return state(empty);
+        return SliverPadding(
+          padding: padding,
+          sliver: SliverList.separated(
+            itemCount: jobs.length + (footer == null ? 0 : 1),
+            separatorBuilder: (_, i) => SizedBox(
+              height: i == jobs.length - 1 ? AppSpacing.xxl : AppSpacing.md,
             ),
+            itemBuilder: (context, i) => i == jobs.length
+                ? footer!
+                : FadeInUp(
+                    key: ValueKey(jobs[i].id),
+                    delay: Duration(milliseconds: 60 * i.clamp(0, 6)),
+                    child: swipeActions
+                        ? SwipeableJobCard(job: jobs[i])
+                        : SavedAwareJobCard(job: jobs[i]),
+                  ),
+          ),
+        );
+      },
     );
   }
 }

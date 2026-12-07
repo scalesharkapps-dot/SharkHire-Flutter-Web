@@ -9,6 +9,7 @@ import '../../../../shared/widgets/state_views.dart';
 import '../../../job_search/presentation/providers/explore_providers.dart';
 import '../providers/saved_jobs_provider.dart';
 import '../widgets/async_job_sliver.dart';
+import 'compare_jobs_screen.dart';
 
 /// Saved opportunities (project guide §3.10 "Saved jobs").
 class SavedJobsScreen extends ConsumerWidget {
@@ -36,7 +37,23 @@ class SavedJobsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Saved jobs', style: text.headlineLarge),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text('Saved jobs', style: text.headlineLarge),
+                        ),
+                        if (count >= 2)
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.textSecondary,
+                            ),
+                            onPressed: () =>
+                                showCompareJobsPicker(context, saved.value!),
+                            icon: const Icon(Icons.compare_arrows_rounded),
+                            label: const Text('Compare'),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       count == 0

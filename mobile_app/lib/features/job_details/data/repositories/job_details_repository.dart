@@ -30,3 +30,15 @@ final jobDetailsRepositoryProvider = Provider<JobDetailsRepository>(
 final jobDetailsProvider = FutureProvider.family<JobDetails, String>(
   (ref, id) => ref.watch(jobDetailsRepositoryProvider).fetch(id),
 );
+
+/// A job's required skills, or none when the job can't be loaded. Never
+/// fails, so side cards (interview prep, compare) don't retry in a loop.
+final jobSkillsProvider = FutureProvider.autoDispose
+    .family<List<String>, String>((ref, id) async {
+      try {
+        return (await ref.read(jobDetailsRepositoryProvider).fetch(id))
+            .requiredSkills;
+      } catch (_) {
+        return const [];
+      }
+    });

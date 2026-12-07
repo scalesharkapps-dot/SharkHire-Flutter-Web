@@ -128,9 +128,7 @@ class _JobPreferencesScreenState extends ConsumerState<JobPreferencesScreen> {
                 if (widget.isOnboarding) ...[
                   Text(
                     'Step 1 of 2',
-                    style: text.labelMedium?.copyWith(
-                      color: AppColors.ocean,
-                    ),
+                    style: text.labelMedium?.copyWith(color: AppColors.ocean),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(

@@ -6,12 +6,15 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/widgets/app_search_bar.dart';
+import '../../../../shared/widgets/end_of_list.dart';
 import '../../../../shared/widgets/state_views.dart';
+import '../../../saved_jobs/presentation/providers/hidden_jobs_provider.dart';
 import '../../../saved_jobs/presentation/widgets/async_job_sliver.dart';
 import '../providers/explore_providers.dart';
 import '../../../subscription/presentation/providers/pro_access.dart';
 import '../../../subscription/presentation/widgets/pro_badge.dart';
 import '../../../subscription/presentation/widgets/pro_upgrade_dialog.dart';
+import '../widgets/active_filter_chips.dart';
 import '../widgets/searching_shark.dart';
 import '../widgets/city_picker_sheet.dart';
 import '../widgets/explore_filter_sheet.dart';
@@ -44,7 +47,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(exploreControllerProvider);
     final controller = ref.read(exploreControllerProvider.notifier);
-    final results = ref.watch(exploreResultsProvider);
+    // Jobs swiped away ("Hide") stay out of the list and the count.
+    final hidden = ref.watch(hiddenJobIdsProvider);
+    final results = ref
+        .watch(exploreResultsProvider)
+        .whenData(
+          (jobs) => hidden.isEmpty
+              ? jobs
+              : [
+                  for (final j in jobs)
+                    if (!hidden.contains(j.id)) j,
+                ],
+        );
     final cityLabel = state.city;
     final pro = ref.watch(proAccessProvider);
 
@@ -126,6 +140,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       onChanged: controller.setQuery,
                       activeFilterCount: state.activeFilterCount,
                       onFilterTap: () => ExploreFilterSheet.show(context),
+                    ),
+                    ActiveFilterChips(
+                      city: state.city,
+                      filters: [
+                        for (final f in ExploreFilter.values)
+                          if (state.filters.contains(f)) f,
+                      ],
+                      onClearCity: () => controller.setCity(null),
+                      onRemove: controller.toggle,
                     ),
                   ],
                 ),
@@ -296,6 +319,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               value: results.whenData((jobs) => jobs.take(_visible).toList()),
               // A server search shows the detective shark above one card.
               skeletonCount: searchKey == null ? 3 : 1,
+              swipeActions: true,
+              footer: remaining <= 0 && !(serverPage?.hasMore ?? false)
+                  ? EndOfList(count: total)
+                  : null,
               loadingHeader: searchKey == null
                   ? null
                   : SearchingShark(

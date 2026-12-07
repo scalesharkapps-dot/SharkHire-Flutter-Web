@@ -32,6 +32,7 @@ import '../../../subscription/presentation/widgets/application_quota_widgets.dar
 import '../../../subscription/presentation/widgets/pro_upgrade_dialog.dart';
 import '../../data/models/job_details.dart';
 import '../../data/repositories/job_details_repository.dart';
+import '../widgets/skills_match.dart';
 
 /// Job details for external (JSearch) and internal (employer) jobs
 /// (guide §3.5, mockup 4.3).
@@ -229,23 +230,11 @@ class _DetailsBody extends ConsumerWidget {
               ),
 
               _Heading('Required skills'),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final k in details.requiredSkills)
-                    mySkills.contains(k.toLowerCase())
-                        ? InfoPill(
-                            label: k,
-                            icon: Icons.check_rounded,
-                            background: AppColors.successTint,
-                            foreground: AppColors.success,
-                          )
-                        : InfoPill(label: k, bordered: true),
-                ],
+              SkillsMatch(
+                skills: details.requiredSkills,
+                mySkills: mySkills,
+                hasCv: cv.hasCv,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text('Green skills are on your CV.', style: text.bodySmall),
 
               _Heading('About the role'),
               Text(details.description, style: text.bodyLarge),
@@ -333,7 +322,7 @@ class _MatchCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FitScoreHeader(score: score),
+          FitScoreHeader(score: score, sonar: true),
           if (reasons.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             for (final r in reasons)

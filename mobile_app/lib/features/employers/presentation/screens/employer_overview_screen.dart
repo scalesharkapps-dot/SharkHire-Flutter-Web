@@ -67,9 +67,7 @@ class EmployerOverviewScreen extends ConsumerWidget {
                   children: [
                     Text(
                       'Employer dashboard',
-                      style: text.labelMedium?.copyWith(
-                        color: AppColors.ocean,
-                      ),
+                      style: text.labelMedium?.copyWith(color: AppColors.ocean),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(

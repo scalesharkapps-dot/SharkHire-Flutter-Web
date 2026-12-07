@@ -14,6 +14,8 @@ import '../../../../shared/widgets/state_views.dart';
 import '../../../../shared/widgets/status_chip.dart';
 import '../../data/models/application.dart';
 import '../providers/applications_provider.dart';
+import '../widgets/interview_prep_card.dart';
+import '../widgets/stage_fin.dart';
 
 /// One application: progress, history and withdraw (guide §3.5).
 class ApplicationDetailsScreen extends ConsumerStatefulWidget {
@@ -151,6 +153,11 @@ class _ApplicationDetailsScreenState
               ),
               const SizedBox(height: AppSpacing.xl),
               _Progress(application: a),
+              if (a.status == ApplicationStatus.shortlisted ||
+                  a.status == ApplicationStatus.interview) ...[
+                const SizedBox(height: AppSpacing.lg),
+                InterviewPrepCard(application: a),
+              ],
               const SizedBox(height: AppSpacing.xxl),
               Text('History', style: text.titleMedium),
               const SizedBox(height: AppSpacing.md),
@@ -292,7 +299,12 @@ class _Progress extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          if (!ended && index >= 0)
+            StageFin(index: index, count: applicationFlow.length)
+          else
+            const SizedBox(height: 12),
+          const SizedBox(height: 2),
           Row(
             children: [
               for (var i = 0; i < applicationFlow.length; i++) ...[

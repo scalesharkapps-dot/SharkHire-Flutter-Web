@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sharkhire/core/storage/device_prefs.dart';
 import 'package:sharkhire/app.dart';
 import 'package:sharkhire/core/theme/app_theme.dart';
 import 'package:sharkhire/features/authentication/domain/session.dart';
@@ -67,6 +68,7 @@ Future<void> launchApp(
     ProviderScope(
       overrides: [
         initialSessionProvider.overrideWithValue(session),
+        devicePrefsProvider.overrideWithValue(MemoryDevicePrefs()),
         ...overrides,
       ],
       child: const SharkHireApp(),
@@ -114,6 +116,7 @@ Future<void> expectNoOverflowOnSmallPhone(
     ProviderScope(
       overrides: [
         initialSessionProvider.overrideWithValue(session),
+        devicePrefsProvider.overrideWithValue(MemoryDevicePrefs()),
         ...overrides,
       ],
       child: MaterialApp(theme: AppTheme.light, home: screen),
