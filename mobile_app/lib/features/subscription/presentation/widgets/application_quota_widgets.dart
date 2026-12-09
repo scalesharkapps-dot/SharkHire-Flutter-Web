@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/feedback.dart';
 import '../../../saved_jobs/presentation/providers/saved_jobs_provider.dart';
 import '../providers/application_quota.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Five small bars: teal for used applications, amber when all are used.
 class QuotaBars extends StatelessWidget {
@@ -97,7 +98,7 @@ Future<void> showQuotaUsedUpSheet(
   BuildContext context, {
   required ApplicationQuota quota,
   required String jobId,
-}) => showModalBottomSheet<void>(
+}) => showSeaSheet<void>(
   context: context,
   useRootNavigator: true,
   useSafeArea: true,

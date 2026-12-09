@@ -34,6 +34,7 @@ abstract final class AppRoutes {
   static const String cvUpload = '/cv/upload';
   static const String cvReview = '/cv/review';
   static const String notifications = '/notifications';
+  static const String quickPicks = '/quick-picks';
   static const String jobAlerts = '/job-alerts';
   static const String roles = '/roles';
   static const String subscription = '/subscription';

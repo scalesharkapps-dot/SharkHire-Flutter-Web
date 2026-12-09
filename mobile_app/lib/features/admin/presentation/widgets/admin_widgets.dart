@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Standard admin page on mobile: app bar title, optional intro line and a
 /// scrolling column of sections.
@@ -289,7 +290,7 @@ Future<String?> askForReason(
   required String hint,
   required String action,
 }) {
-  return showModalBottomSheet<String>(
+  return showSeaSheet<String>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,

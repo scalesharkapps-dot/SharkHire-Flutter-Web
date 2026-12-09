@@ -12,6 +12,7 @@ import '../../../../shared/widgets/status_chip.dart';
 import '../../data/models/admin_models.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_widgets.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Job moderation (mockup 4.7, on mobile). Approve or reject employer jobs;
 /// each action is written to the audit log and the employer is notified.
@@ -97,7 +98,7 @@ class ModerationJobCard extends ConsumerWidget {
   Future<void> _details(
     BuildContext context,
     WidgetRef ref,
-  ) => showModalBottomSheet<void>(
+  ) => showSeaSheet<void>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,

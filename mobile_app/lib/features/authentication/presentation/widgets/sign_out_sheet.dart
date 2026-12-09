@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../providers/session_provider.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Asks before signing out, then clears the session (the router returns the
 /// user to the welcome screen).
 Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   final text = Theme.of(context).textTheme;
-  final confirmed = await showModalBottomSheet<bool>(
+  final confirmed = await showSeaSheet<bool>(
     context: context,
     useRootNavigator: true,
     builder: (sheet) => SafeArea(

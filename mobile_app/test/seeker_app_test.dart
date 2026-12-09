@@ -43,7 +43,7 @@ void main() {
 
       // Save a job → Riverpod state flips the bookmark.
       final save = find.byTooltip('Save job').first;
-      await tester.ensureVisible(save);
+      await showCentered(tester, save);
       await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();

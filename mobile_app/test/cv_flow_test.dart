@@ -9,7 +9,7 @@ import 'helpers.dart';
 
 Future<void> tapLabel(WidgetTester tester, String label) async {
   final f = find.text(label).last;
-  await tester.ensureVisible(f);
+  await showCentered(tester, f);
   await tester.pumpAndSettle();
   await tester.tap(f);
   await tester.pump();
@@ -94,7 +94,7 @@ void main() {
     await pumpUntil(tester, () => isShown(find.text('Flutter')));
 
     // Remove a skill, then confirm.
-    await tester.ensureVisible(find.byTooltip('Remove SQL'));
+    await showCentered(tester, find.byTooltip('Remove SQL'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove SQL'));
     await tester.pumpAndSettle();

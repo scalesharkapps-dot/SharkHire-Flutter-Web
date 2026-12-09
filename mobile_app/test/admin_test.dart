@@ -30,7 +30,7 @@ const adminSession = Session(
 
 Future<void> tapText(WidgetTester tester, String label) async {
   final f = find.text(label).last;
-  await tester.ensureVisible(f);
+  await showCentered(tester, f);
   await tester.pumpAndSettle();
   await tester.tap(f);
   await tester.pumpAndSettle();
@@ -88,7 +88,7 @@ void main() {
       of: find.text('Log in'),
       matching: find.byType(FilledButton),
     );
-    await tester.ensureVisible(login);
+    await showCentered(tester, login);
     await tester.tap(login);
     await pumpUntil(tester, () => isShown(find.text('Overview')));
     expect(find.text('More'), findsOneWidget);

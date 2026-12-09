@@ -23,7 +23,7 @@ Future<void> _tapButton(WidgetTester tester, String label) async {
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
       )
       .last;
-  await tester.ensureVisible(button);
+  await showCentered(tester, button);
   await tester.pumpAndSettle();
   await tester.tap(button);
   await tester.pump();
@@ -78,7 +78,7 @@ void main() {
     await _tapButton(tester, 'Log in');
     await tester.pumpAndSettle();
     final demo = find.widgetWithText(ActionChip, 'Employer');
-    await tester.ensureVisible(demo);
+    await showCentered(tester, demo);
     await tester.pumpAndSettle();
     await tester.tap(demo);
     await _tapButton(tester, 'Log in');

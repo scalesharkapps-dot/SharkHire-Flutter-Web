@@ -4,17 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/feedback.dart';
+import '../../../../shared/widgets/water_switch.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/form_fields.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../providers/notifications_provider.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Saved search alerts (guide §3.5 "job alerts", `job_alerts`).
 class JobAlertsScreen extends ConsumerWidget {
   const JobAlertsScreen({super.key});
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
-    final created = await showModalBottomSheet<bool>(
+    final created = await showSeaSheet<bool>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
@@ -102,9 +104,9 @@ class JobAlertsScreen extends ConsumerWidget {
                                   ],
                                 ),
                               ),
-                              Switch(
+                              WaterSwitch(
                                 value: a.isActive,
-                                activeTrackColor: AppColors.ocean,
+                                semanticLabel: '${a.name} alert',
                                 onChanged: (_) => ref
                                     .read(jobAlertsProvider.notifier)
                                     .toggle(a.id),

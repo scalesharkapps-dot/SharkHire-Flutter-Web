@@ -564,7 +564,7 @@ void main() {
       await tester.enterText(find.byType(EditableText).at(1), 'delete');
       await tester.pump();
       final button = find.widgetWithText(FilledButton, 'Delete my account');
-      await tester.ensureVisible(button);
+      await showCentered(tester, button);
       await tester.tap(button);
       await tester.pump();
     }
@@ -581,7 +581,7 @@ void main() {
       await open(tester, account);
       // Not confirmed yet: nothing happens.
       final button = find.widgetWithText(FilledButton, 'Delete my account');
-      await tester.ensureVisible(button);
+      await showCentered(tester, button);
       await tester.tap(button);
       await tester.pump();
       expect(account.calls, 0);

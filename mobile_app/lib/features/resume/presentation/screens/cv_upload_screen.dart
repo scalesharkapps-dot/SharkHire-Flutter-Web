@@ -8,6 +8,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../shared/widgets/wave_steps.dart';
 import '../../../../shared/widgets/bottom_action_bar.dart';
 import '../../../../shared/widgets/fade_in_up.dart';
 import '../../../../shared/widgets/form_fields.dart';
@@ -154,6 +155,11 @@ class _CvUploadScreenState extends ConsumerState<CvUploadScreen> {
               ),
               children: [
                 if (widget.fromOnboarding) ...[
+                  const WaveSteps(
+                    labels: ['Preferences', 'CV', 'Your jobs'],
+                    current: 1,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
                   Text(
                     'Step 2 of 2',
                     style: text.labelMedium?.copyWith(

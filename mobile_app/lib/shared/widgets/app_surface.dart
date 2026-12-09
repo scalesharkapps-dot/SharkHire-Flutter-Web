@@ -16,6 +16,7 @@ class AppSurface extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(AppSpacing.lg),
     this.onTap,
+    this.onLongPress,
     this.color,
     this.borderColor = _themeBorder,
     this.radius = AppRadius.xlAll,
@@ -25,6 +26,7 @@ class AppSurface extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final Color? color;
   final Color? borderColor;
   final BorderRadius radius;
@@ -51,6 +53,7 @@ class AppSurface extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Padding(padding: padding, child: child),
         ),
       ),

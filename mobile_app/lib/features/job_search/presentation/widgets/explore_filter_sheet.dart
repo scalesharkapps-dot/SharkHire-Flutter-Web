@@ -8,12 +8,13 @@ import '../../../subscription/presentation/providers/pro_access.dart';
 import '../../../subscription/presentation/widgets/pro_badge.dart';
 import '../../../subscription/presentation/widgets/pro_upgrade_dialog.dart';
 import 'city_picker_sheet.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Bottom sheet with grouped filters and sort.
 class ExploreFilterSheet extends ConsumerWidget {
   const ExploreFilterSheet({super.key});
 
-  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+  static Future<void> show(BuildContext context) => showSeaSheet<void>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,

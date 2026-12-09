@@ -65,6 +65,9 @@ class _ApplyForm extends ConsumerStatefulWidget {
 class _ApplyFormState extends ConsumerState<_ApplyForm> {
   final _cover = TextEditingController();
   bool _submitting = false;
+
+  /// Sent: the button turns green with a tick before the next page.
+  bool _sent = false;
   String? _error;
 
   @override
@@ -95,6 +98,9 @@ class _ApplyFormState extends ConsumerState<_ApplyForm> {
             cvFileName: cv.fileName,
             coverLetter: _cover.text,
           );
+      if (!mounted) return;
+      setState(() => _sent = true);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
       if (!mounted) return;
       context.pushReplacement(AppRoutes.applicationSent(app.id));
     } catch (_) {
@@ -245,6 +251,8 @@ class _ApplyFormState extends ConsumerState<_ApplyForm> {
         child: LoadingButton(
           label: 'Submit application',
           loading: _submitting,
+          done: _sent,
+          doneLabel: 'Sent',
           onPressed: cv == null ? null : () => _submit(cv),
         ),
       ),

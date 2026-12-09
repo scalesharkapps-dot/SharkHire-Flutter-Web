@@ -20,12 +20,16 @@ class JobCard extends StatelessWidget {
     required this.isSaved,
     required this.onToggleSave,
     this.onTap,
+    this.onLongPress,
   });
 
   final JobSummary job;
   final bool isSaved;
   final VoidCallback onToggleSave;
   final VoidCallback? onTap;
+
+  /// Press and hold (quick actions).
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +112,7 @@ class JobCard extends StatelessWidget {
     // Signal: the match score is the card's signature, a solid FIT block.
     return AppSurface(
       onTap: onTap,
+      onLongPress: onLongPress,
       padding: EdgeInsets.zero,
       child: ClipRRect(
         borderRadius: AppRadius.xlAll,
@@ -195,24 +200,86 @@ class _SourceBadge extends StatelessWidget {
   }
 }
 
-class _BookmarkButton extends StatelessWidget {
+/// Save button. Saving squeezes the icon, pops it back filled and sends a
+/// ring out from it.
+class _BookmarkButton extends StatefulWidget {
   const _BookmarkButton({required this.isSaved, required this.onPressed});
 
   final bool isSaved;
   final VoidCallback onPressed;
 
   @override
+  State<_BookmarkButton> createState() => _BookmarkButtonState();
+}
+
+class _BookmarkButtonState extends State<_BookmarkButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  );
+
+  static final _squash = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 1, end: 0.7), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: 0.7, end: 1.18), weight: 35),
+    TweenSequenceItem(tween: Tween(begin: 1.18, end: 1), weight: 40),
+  ]);
+
+  @override
+  void didUpdateWidget(_BookmarkButton old) {
+    super.didUpdateWidget(old);
+    if (widget.isSaved &&
+        !old.isSaved &&
+        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final saved = widget.isSaved;
     return IconButton(
-      onPressed: onPressed,
-      tooltip: isSaved ? 'Remove from saved' : 'Save job',
-      icon: AnimatedSwitcher(
-        duration: AppDurations.fast,
-        child: Icon(
-          isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-          key: ValueKey(isSaved),
-          color: isSaved ? AppColors.ocean : AppColors.textTertiary,
-        ),
+      onPressed: widget.onPressed,
+      tooltip: saved ? 'Remove from saved' : 'Save job',
+      icon: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = _c.value;
+          final ring = (t / 0.8).clamp(0.0, 1.0);
+          return Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              if (t > 0 && t < 1)
+                Container(
+                  width: 14 + 26 * Curves.easeOut.transform(ring),
+                  height: 14 + 26 * Curves.easeOut.transform(ring),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.teal.withValues(alpha: 0.8 * (1 - ring)),
+                      width: 2,
+                    ),
+                  ),
+                ),
+              Transform.scale(
+                scale: _c.isAnimating ? _squash.transform(t) : 1,
+                child: Icon(
+                  saved
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: saved ? AppColors.ocean : AppColors.textTertiary,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -4,8 +4,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import 'app_surface.dart';
 
-/// Drives a soft, synchronized pulse for every [Skeleton] below it.
-/// Wrap a whole loading layout in one [Shimmer].
+/// A soft teal light sweeps across everything below it, like sunlight
+/// moving through water. Wrap a whole loading layout in one [Shimmer].
 class Shimmer extends StatefulWidget {
   const Shimmer({super.key, required this.child});
 
@@ -18,8 +18,19 @@ class Shimmer extends StatefulWidget {
 class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+    duration: const Duration(milliseconds: 1700),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -28,22 +39,33 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _ShimmerScope(notifier: _c, child: widget.child);
+  Widget build(BuildContext context) {
+    final light = AppColors.isDark
+        ? const Color(0x3318ACC3)
+        : const Color(0xB3E3F7FA);
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) {
+        if (!_c.isAnimating) return child!;
+        // The light band travels from off the left edge to off the right.
+        final x = -2.0 + 4.0 * _c.value;
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) => LinearGradient(
+            begin: Alignment(x - 1, -0.4),
+            end: Alignment(x + 1, 0.4),
+            colors: [const Color(0x00FFFFFF), light, const Color(0x00FFFFFF)],
+            stops: const [0.3, 0.5, 0.7],
+          ).createShader(bounds),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
 }
 
-class _ShimmerScope extends InheritedNotifier<AnimationController> {
-  const _ShimmerScope({required super.notifier, required super.child});
-
-  static double valueOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_ShimmerScope>()
-          ?.notifier
-          ?.value ??
-      0;
-}
-
-/// A rounded placeholder block that pulses when inside a [Shimmer].
+/// A rounded placeholder block; inside a [Shimmer] the light passes over it.
 class Skeleton extends StatelessWidget {
   const Skeleton({super.key, this.width, this.height = 12, this.radius = 6});
 
@@ -58,12 +80,11 @@ class Skeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Curves.easeInOut.transform(_ShimmerScope.valueOf(context));
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: Color.lerp(_from, _to, t),
+        color: Color.lerp(_from, _to, 0.2),
         borderRadius: BorderRadius.circular(radius),
       ),
     );

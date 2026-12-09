@@ -9,6 +9,7 @@ import '../../../../core/utils/feedback.dart';
 import '../../../saved_jobs/presentation/providers/saved_jobs_provider.dart';
 import '../providers/application_links.dart';
 import 'application_quota_widgets.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// "at 3:40 PM" / "tomorrow at 9:05 AM" for when links come back.
 String resetLabel(BuildContext context, DateTime at, {DateTime? now}) {
@@ -104,7 +105,7 @@ Future<void> showLinkLimitSheet(
   BuildContext context, {
   required DailyApplicationLimitReached reason,
   required String jobId,
-}) => showModalBottomSheet<void>(
+}) => showSeaSheet<void>(
   context: context,
   useRootNavigator: true,
   useSafeArea: true,

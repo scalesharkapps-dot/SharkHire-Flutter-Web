@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -205,33 +207,91 @@ class MainNavigationShell extends StatelessWidget {
   }
 }
 
-class _TabFin extends StatelessWidget {
+/// The signature fin over the open tab. Changing tab, a teal drop stretches
+/// from the old tab toward the new one (the front edge leads, the back
+/// edge follows), then snaps into the fin.
+class _TabFin extends StatefulWidget {
   const _TabFin({required this.index, required this.count});
 
   final int index;
   final int count;
 
+  @override
+  State<_TabFin> createState() => _TabFinState();
+}
+
+class _TabFinState extends State<_TabFin> with SingleTickerProviderStateMixin {
   static const _finWidth = 20.0;
+
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+    value: 1,
+  );
+  late int _from = widget.index;
+
+  @override
+  void didUpdateWidget(_TabFin old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) {
+      _from = old.index;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _c.value = 1;
+      } else {
+        _c.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
     child: LayoutBuilder(
       builder: (context, box) {
-        final slot = box.maxWidth / count;
-        final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            AnimatedPositioned(
-              duration: still
-                  ? Duration.zero
-                  : const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-              left: slot * (index + 0.5) - _finWidth / 2,
-              top: -_finWidth * 16 / 24 + 1,
-              child: const ExcludeSemantics(child: SharkFin(width: _finWidth)),
-            ),
-          ],
+        final slot = box.maxWidth / widget.count;
+        double centre(int i) => slot * (i + 0.5);
+        return AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final t = _c.value;
+            final a = centre(_from), b = centre(widget.index);
+            final lead = a + (b - a) * Curves.easeOutCubic.transform(t);
+            final back = ((t - 0.15) / 0.85).clamp(0.0, 1.0);
+            final trail = a + (b - a) * Curves.easeInOutCubic.transform(back);
+            final left = math.min(lead, trail);
+            final right = math.max(lead, trail);
+            final moving = t > 0 && t < 1 && a != b;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (moving)
+                  Positioned(
+                    left: left - 6,
+                    width: right - left + 12,
+                    top: -2,
+                    height: 4,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.teal.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  left: lead - _finWidth / 2,
+                  top: -_finWidth * 16 / 24 + 1,
+                  child: const ExcludeSemantics(
+                    child: SharkFin(width: _finWidth),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     ),

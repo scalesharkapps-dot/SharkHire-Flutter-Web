@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../providers/explore_providers.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Bottom sheet to choose the city for Explore: search, Pakistani and
 /// international cities, any typed city, or "Any city" to clear it.
 class CityPickerSheet extends ConsumerStatefulWidget {
   const CityPickerSheet({super.key});
 
-  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+  static Future<void> show(BuildContext context) => showSeaSheet<void>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,

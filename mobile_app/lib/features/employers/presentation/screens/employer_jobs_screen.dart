@@ -14,6 +14,7 @@ import '../../../../shared/widgets/state_views.dart';
 import '../../../../shared/widgets/status_chip.dart';
 import '../../data/models/employer_models.dart';
 import '../providers/employer_providers.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Manage jobs by status: Pending, Published, Rejected, Closed (mockup 4.5).
 class EmployerJobsScreen extends ConsumerStatefulWidget {
@@ -116,7 +117,7 @@ class _JobCard extends ConsumerWidget {
   final int applicants;
 
   Future<void> _close(BuildContext context, WidgetRef ref) async {
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showSeaSheet<bool>(
       context: context,
       useRootNavigator: true,
       builder: (sheet) => SafeArea(

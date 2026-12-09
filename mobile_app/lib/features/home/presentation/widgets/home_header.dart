@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../shared/widgets/rolling_hint.dart';
 import '../../../../shared/widgets/count_up_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -18,7 +21,7 @@ class HomeHeader extends StatelessWidget {
     required this.strongMatches,
     required this.savedCount,
     required this.appliedCount,
-    this.hasUnread = false,
+    this.unreadCount = 0,
     this.onSearchTap,
     this.onNotificationsTap,
     this.onAvatarTap,
@@ -31,7 +34,10 @@ class HomeHeader extends StatelessWidget {
   final int strongMatches;
   final int savedCount;
   final int appliedCount;
-  final bool hasUnread;
+
+  /// Unread notifications: the bell rings and the count pops in when it
+  /// goes up.
+  final int unreadCount;
   final VoidCallback? onSearchTap;
   final VoidCallback? onNotificationsTap;
   final VoidCallback? onAvatarTap;
@@ -90,12 +96,7 @@ class HomeHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                _HeaderIconButton(
-                  icon: Icons.notifications_none_rounded,
-                  tooltip: 'Notifications',
-                  showDot: hasUnread,
-                  onTap: onNotificationsTap,
-                ),
+                _BellButton(count: unreadCount, onTap: onNotificationsTap),
                 const SizedBox(width: AppSpacing.sm),
                 _Avatar(initials: initials, onTap: onAvatarTap),
               ],
@@ -105,6 +106,7 @@ class HomeHeader extends StatelessWidget {
             // Search entry
             AppSearchBar(
               hint: 'Search jobs, companies or skills',
+              rollingHints: RollingHint.jobExamples,
               onTap: onSearchTap,
               dark: AppColors.isDark,
             ),
@@ -234,52 +236,128 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    required this.icon,
-    required this.tooltip,
-    this.onTap,
-    this.showDot = false,
-  });
+/// Notification bell. When the unread count goes up (or Home opens with
+/// unread ones) the bell swings a few times and the count pops in.
+class _BellButton extends StatefulWidget {
+  const _BellButton({required this.count, this.onTap});
 
-  final IconData icon;
-  final String tooltip;
+  final int count;
   final VoidCallback? onTap;
-  final bool showDot;
+
+  @override
+  State<_BellButton> createState() => _BellButtonState();
+}
+
+class _BellButtonState extends State<_BellButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ring = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (widget.count > 0) _play();
+  }
+
+  @override
+  void didUpdateWidget(_BellButton old) {
+    super.didUpdateWidget(old);
+    if (widget.count > old.count) _play();
+  }
+
+  void _play() {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _ring.value = 1;
+    } else {
+      _ring.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ring.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final n = widget.count;
     return Tooltip(
-      message: tooltip,
+      message: 'Notifications',
       child: Material(
         color: AppColors.bandSoft,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
           customBorder: const RoundedRectangleBorder(
             borderRadius: AppRadius.lgAll,
           ),
           child: SizedBox.square(
             dimension: 48,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(icon, color: AppColors.bandInk, size: 22),
-                if (showDot)
-                  Positioned(
-                    top: 10,
-                    right: 11,
-                    child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: AppColors.teal,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.bandSoft, width: 2),
+            child: AnimatedBuilder(
+              animation: _ring,
+              builder: (context, _) {
+                final t = _ring.value;
+                // Swings that die down over the first 70%.
+                final swing = t >= 0.7
+                    ? 0.0
+                    : math.sin(t / 0.7 * 4 * math.pi) * 0.32 * (1 - t / 0.7);
+                final pop = Curves.elasticOut.transform(
+                  ((t - 0.2) / 0.8).clamp(0.0, 1.0),
+                );
+                return Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Transform.rotate(
+                      angle: swing,
+                      alignment: const Alignment(0, -0.8),
+                      child: Icon(
+                        Icons.notifications_none_rounded,
+                        color: AppColors.bandInk,
+                        size: 22,
                       ),
                     ),
-                  ),
-              ],
+                    if (n > 0)
+                      Positioned(
+                        top: 6,
+                        right: 5,
+                        child: Transform.scale(
+                          scale: _ring.isDismissed ? 1 : pop,
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 18),
+                            height: 18,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppColors.teal,
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: AppColors.bandSoft,
+                                width: 2,
+                              ),
+                            ),
+                            child: Text(
+                              n > 9 ? '9+' : '$n',
+                              style: const TextStyle(
+                                fontFamily: AppFonts.label,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10,
+                                height: 1,
+                                color: AppColors.navy,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ),

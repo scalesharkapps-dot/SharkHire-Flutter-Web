@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import 'app_surface.dart';
+import 'water_switch.dart';
 
 /// One row in a [MenuGroup]: navigation, a switch, or a destructive action.
 class MenuItem {
@@ -93,16 +94,22 @@ class _MenuTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final color = item.destructive ? AppColors.error : AppColors.ink;
 
-    // Switch rows use SwitchListTile so screen readers announce one labelled
-    // toggle instead of an unlabelled switch inside a row.
+    // Switch rows merge into one labelled toggle for screen readers; the
+    // track fills with water when turned on.
     if (item.switchValue != null) {
-      return SwitchListTile(
-        value: item.switchValue!,
-        onChanged: item.onSwitch,
-        activeTrackColor: AppColors.ocean,
-        secondary: Icon(item.icon, color: color, size: 22),
-        title: Text(item.label, style: text.titleSmall?.copyWith(color: color)),
-        subtitle: item.subtitle == null ? null : Text(item.subtitle!),
+      final on = item.switchValue!;
+      final change = item.onSwitch;
+      return MergeSemantics(
+        child: ListTile(
+          leading: Icon(item.icon, color: color, size: 22),
+          title: Text(
+            item.label,
+            style: text.titleSmall?.copyWith(color: color),
+          ),
+          subtitle: item.subtitle == null ? null : Text(item.subtitle!),
+          trailing: WaterSwitch(value: on, onChanged: change),
+          onTap: change == null ? null : () => change(!on),
+        ),
       );
     }
 

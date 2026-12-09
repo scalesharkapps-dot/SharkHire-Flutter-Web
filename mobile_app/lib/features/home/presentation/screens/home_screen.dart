@@ -15,6 +15,7 @@ import '../../../../shared/widgets/fade_in_up.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../../applications/presentation/providers/applications_provider.dart';
+import '../../../applications/presentation/widgets/status_celebration.dart';
 import '../../../job_matches/presentation/providers/job_matches_providers.dart';
 import '../../../job_search/presentation/providers/explore_providers.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
@@ -25,7 +26,10 @@ import '../../../subscription/presentation/widgets/subscription_widgets.dart';
 import '../providers/home_providers.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_sections.dart';
+import '../widgets/collapsed_home_bar.dart';
+import '../widgets/fish_school.dart';
 import '../widgets/new_jobs_pill.dart';
+import '../../../../core/utils/date_formatters.dart';
 
 /// Personalised job seeker dashboard (project guide §3.10 "Home").
 class HomeScreen extends ConsumerStatefulWidget {
@@ -47,6 +51,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// New jobs that arrived while the user was scrolled down.
   int _fresh = 0;
+
+  /// New matches since the last visit on this device (the school of fish).
+  int _school = 0;
+  static const _seenJobsKey = 'home_seen_job_ids';
 
   /// First Home visit on this device: the job cards surface one by one.
   bool _intro = false;
@@ -77,6 +85,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
+  /// Counts matches not seen on this device's last visit, then remembers
+  /// this visit's matches. The very first visit counts nothing.
+  Future<void> _compareWithLastVisit(Set<String> ids) async {
+    final prefs = ref.read(devicePrefsProvider);
+    final before = await prefs.read(_seenJobsKey);
+    await prefs.write(_seenJobsKey, ids.join(','));
+    if (before == null || !mounted) return;
+    final known = before.split(',').toSet();
+    final added = ids.difference(known).length;
+    if (added > 0) setState(() => _school = added);
+  }
+
   void _toTop() {
     setState(() => _fresh = 0);
     _scroll.animateTo(
@@ -94,6 +114,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final jobs = next.value;
       if (jobs == null) return;
       final ids = {for (final j in jobs) j.id};
+      if (_seen == null) _compareWithLastVisit(ids);
       final added = _seen == null ? 0 : ids.difference(_seen!).length;
       _seen = ids;
       if (added > 0 && _scroll.hasClients && _scroll.offset > 400) {
@@ -121,133 +142,181 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Light status bar over the navy header band.
       value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        body: Stack(
-          children: [
-            SharkRefresh(
-              onRefresh: refresh,
-              edgeOffset: MediaQuery.paddingOf(context).top,
-              child: CustomScrollView(
-                controller: _scroll,
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: HomeHeader(
-                      firstName: user.firstName,
-                      initials: user.initials,
-                      strongMatches: strongMatches,
-                      savedCount: savedCount,
-                      appliedCount: ref
-                          .watch(applicationsProvider)
-                          .where((a) => a.isActive)
-                          .length,
-                      onSearchTap: () => context.go(AppRoutes.explore),
-                      hasUnread: ref.watch(unreadNotificationsProvider) > 0,
-                      onNotificationsTap: () =>
-                          context.push(AppRoutes.notifications),
-                      onAvatarTap: () => context.go(AppRoutes.profile),
-                      onSavedTap: () => context.go(AppRoutes.saved),
-                      onAppliedTap: () => context.push(AppRoutes.applications),
-                    ),
-                  ),
-
-                  const SliverToBoxAdapter(child: TrialBanner()),
-
-                  if (!user.hasCv)
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.screenHorizontal,
-                        AppSpacing.xl,
-                        AppSpacing.screenHorizontal,
-                        0,
+      // Interview or offer since the last visit: a short celebration.
+      child: StatusCelebration(
+        child: Scaffold(
+          body: Stack(
+            children: [
+              SharkRefresh(
+                onRefresh: refresh,
+                edgeOffset: MediaQuery.paddingOf(context).top,
+                child: CustomScrollView(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: HomeHeader(
+                        firstName: user.firstName,
+                        initials: user.initials,
+                        strongMatches: strongMatches,
+                        savedCount: savedCount,
+                        appliedCount: ref
+                            .watch(applicationsProvider)
+                            .where((a) => a.isActive)
+                            .length,
+                        onSearchTap: () => context.go(AppRoutes.explore),
+                        unreadCount: ref.watch(unreadNotificationsProvider),
+                        onNotificationsTap: () =>
+                            context.push(AppRoutes.notifications),
+                        onAvatarTap: () => context.go(AppRoutes.profile),
+                        onSavedTap: () => context.go(AppRoutes.saved),
+                        onAppliedTap: () =>
+                            context.push(AppRoutes.applications),
                       ),
-                      sliver: SliverToBoxAdapter(
-                        child: FadeInUp(
-                          child: CvPromptCard(
-                            profileCompletion: user.profileCompletion,
-                            onUpload: () => context.push(AppRoutes.cvUpload),
+                    ),
+
+                    const SliverToBoxAdapter(child: TrialBanner()),
+
+                    if (!user.hasCv)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.screenHorizontal,
+                          AppSpacing.xl,
+                          AppSpacing.screenHorizontal,
+                          0,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: FadeInUp(
+                            child: CvPromptCard(
+                              profileCompletion: user.profileCompletion,
+                              onUpload: () => context.push(AppRoutes.cvUpload),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    _sectionHeader(
+                      SectionHeader(
+                        title: 'Recommended for you',
+                        subtitle: 'Ranked by how well they fit your CV',
+                        actionLabel: 'See all',
+                        onAction: () => context.go(AppRoutes.explore),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.screenHorizontal,
+                          0,
+                          AppSpacing.screenHorizontal,
+                          AppSpacing.sm,
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: () => context.push(AppRoutes.quickPicks),
+                            icon: const Icon(Icons.style_outlined, size: 18),
+                            label: const Text(
+                              'Quick picks',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                            ),
                           ),
                         ),
                       ),
                     ),
-
-                  _sectionHeader(
-                    SectionHeader(
-                      title: 'Recommended for you',
-                      subtitle: 'Ranked by how well they fit your CV',
-                      actionLabel: 'See all',
-                      onAction: () => context.go(AppRoutes.explore),
+                    AsyncJobSliver(
+                      value: recommended,
+                      onRetry: refresh,
+                      swipeActions: true,
+                      intro: _intro,
+                      empty: _noMatches,
                     ),
-                  ),
-                  AsyncJobSliver(
-                    value: recommended,
-                    onRetry: refresh,
-                    swipeActions: true,
-                    intro: _intro,
-                    empty: _noMatches,
-                  ),
 
-                  _sectionHeader(
-                    const SectionHeader(title: 'Browse by category'),
-                  ),
-                  SliverToBoxAdapter(
-                    child: CategoryStrip(
-                      categories: MockJobs.categories,
-                      onTap: openCategory,
+                    _sectionHeader(
+                      const SectionHeader(title: 'Browse by category'),
                     ),
-                  ),
-
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.screenHorizontal,
-                      AppSpacing.lg,
-                      AppSpacing.screenHorizontal,
-                      0,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: JobAlertCard(
-                        title: 'Job alert: Flutter jobs',
-                        meta: 'Daily  ·  Pakistan & remote  ·  Active',
-                        onTap: () => context.push(AppRoutes.jobAlerts),
+                    SliverToBoxAdapter(
+                      child: CategoryStrip(
+                        categories: MockJobs.categories,
+                        onTap: openCategory,
                       ),
                     ),
-                  ),
 
-                  _sectionHeader(
-                    SectionHeader(
-                      title: 'Recently posted',
-                      actionLabel: 'See all',
-                      onAction: () {
-                        ref
-                            .read(exploreControllerProvider.notifier)
-                            .setSort(ExploreSort.newest);
-                        context.go(AppRoutes.explore);
-                      },
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.lg,
+                        AppSpacing.screenHorizontal,
+                        0,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: JobAlertCard(
+                          title: 'Job alert: Flutter jobs',
+                          meta: 'Daily  ·  Pakistan & remote  ·  Active',
+                          onTap: () => context.push(AppRoutes.jobAlerts),
+                        ),
+                      ),
                     ),
-                  ),
-                  AsyncJobSliver(
-                    value: recent,
-                    onRetry: refresh,
-                    swipeActions: true,
-                    skeletonCount: 1,
-                    empty: _noMatches,
-                  ),
 
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpacing.xxxl),
-                  ),
-                ],
+                    _sectionHeader(
+                      SectionHeader(
+                        title: 'Recently posted',
+                        actionLabel: 'See all',
+                        onAction: () {
+                          ref
+                              .read(exploreControllerProvider.notifier)
+                              .setSort(ExploreSort.newest);
+                          context.go(AppRoutes.explore);
+                        },
+                      ),
+                    ),
+                    AsyncJobSliver(
+                      value: recent,
+                      onRetry: refresh,
+                      swipeActions: true,
+                      skeletonCount: 1,
+                      empty: _noMatches,
+                    ),
+
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.xxxl),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Positioned(
-              top: MediaQuery.paddingOf(context).top + AppSpacing.md,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: NewJobsPill(count: _fresh, onTap: _toTop),
+              // The big header folds into a slim bar as it scrolls away.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: CollapsedHomeBar(
+                  scroll: _scroll,
+                  title: '${DateFormatters.greeting()}, ${user.firstName}',
+                  onSearchTap: () => context.go(AppRoutes.explore),
+                ),
               ),
-            ),
-          ],
+              Positioned(
+                top:
+                    MediaQuery.paddingOf(context).top +
+                    CollapsedHomeBar.height +
+                    AppSpacing.sm,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: NewJobsPill(count: _fresh, onTap: _toTop),
+                ),
+              ),
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                left: 0,
+                right: 0,
+                child: FishSchool(count: _school),
+              ),
+            ],
+          ),
         ),
       ),
     );

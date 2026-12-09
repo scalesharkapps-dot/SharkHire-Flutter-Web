@@ -12,6 +12,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/feedback.dart';
 import '../../../../shared/models/app_user.dart';
+import '../../../../shared/widgets/profile_tank.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/cv_doc_icon.dart';
 import '../../../../shared/widgets/fade_in_up.dart';
@@ -26,6 +27,7 @@ import '../../../subscription/presentation/providers/pro_access.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../subscription/presentation/widgets/pro_badge.dart';
 import '../providers/current_user_provider.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Profile hub: identity, CV, premium, activity and account settings
 /// (project guide §3.10 "CV and profile" and "Other").
@@ -321,30 +323,35 @@ class _ProfileBand extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Profile strength',
-                  style: text.bodySmall?.copyWith(color: AppColors.bandMuted),
-                ),
+              ProfileTank(
+                value: user.profileCompletion,
+                size: 56,
+                onDark: true,
               ),
-              Text(
-                '$percent%',
-                style: text.labelMedium?.copyWith(
-                  color: AppColors.teal,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Profile strength',
+                      style: text.titleSmall?.copyWith(
+                        color: AppColors.bandInk,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      percent >= 100
+                          ? 'Your profile is full. Matches use all of it.'
+                          : 'Fill in more for sharper matches.',
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.bandMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: AppRadius.pillAll,
-            child: LinearProgressIndicator(
-              value: user.profileCompletion,
-              minHeight: 5,
-              color: AppColors.teal,
-              backgroundColor: AppColors.bandLine,
-            ),
           ),
         ],
       ),
@@ -356,7 +363,7 @@ class _CvCard extends ConsumerWidget {
   const _CvCard();
 
   Future<void> _remove(BuildContext context, WidgetRef ref) async {
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showSeaSheet<bool>(
       context: context,
       useRootNavigator: true,
       builder: (sheet) => SafeArea(

@@ -9,6 +9,7 @@ import 'package:sharkhire/features/job_search/data/mock_jobs.dart';
 import 'package:sharkhire/features/job_search/presentation/providers/explore_providers.dart';
 import 'package:sharkhire/features/resume/presentation/widgets/cv_dive_moment.dart';
 import 'package:sharkhire/shared/widgets/focus_fin.dart';
+import 'package:sharkhire/shared/widgets/shark_fin.dart';
 import 'package:sharkhire/shared/widgets/form_fields.dart';
 import 'package:sharkhire/shared/widgets/shark_loader.dart';
 import 'package:sharkhire/shared/widgets/surface_in.dart';
@@ -69,12 +70,12 @@ void main() {
     expect(moved, isNot(still));
   });
 
-  testWidgets('a busy button shows the swimming fin', (tester) async {
+  testWidgets('a busy button turns round with a circling fin', (tester) async {
     await tester.pumpWidget(
       _app(LoadingButton(label: 'Log in', loading: true, onPressed: () {})),
     );
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(SharkSwim), findsOneWidget);
+    expect(find.byType(SharkFin), findsOneWidget);
     expect(find.bySemanticsLabel('Log in, in progress'), findsOneWidget);
   });
 

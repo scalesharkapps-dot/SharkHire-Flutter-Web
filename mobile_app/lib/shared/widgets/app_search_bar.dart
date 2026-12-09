@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import 'rolling_hint.dart';
 
 /// SharkHire search field.
 ///
@@ -19,6 +20,7 @@ class AppSearchBar extends StatelessWidget {
     this.activeFilterCount = 0,
     this.leadingIcon = Icons.search_rounded,
     this.dark = false,
+    this.rollingHints,
   });
 
   final String hint;
@@ -31,6 +33,9 @@ class AppSearchBar extends StatelessWidget {
 
   /// Translucent style for navy headers.
   final bool dark;
+
+  /// Examples that roll through in place of [hint] (see [RollingHint]).
+  final List<String>? rollingHints;
 
   @override
   Widget build(BuildContext context) {
@@ -53,12 +58,21 @@ class AppSearchBar extends StatelessWidget {
                   Icon(leadingIcon, size: 20, color: iconColor),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text(
-                      hint,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodyMedium?.copyWith(color: fg),
-                    ),
+                    child: rollingHints == null
+                        ? Text(
+                            hint,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyMedium?.copyWith(color: fg),
+                          )
+                        : Semantics(
+                            label: hint,
+                            excludeSemantics: true,
+                            child: RollingHint(
+                              hints: rollingHints!,
+                              style: text.bodyMedium?.copyWith(color: fg),
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -70,7 +84,17 @@ class AppSearchBar extends StatelessWidget {
             textInputAction: TextInputAction.search,
             style: text.bodyLarge,
             decoration: InputDecoration(
-              hintText: hint,
+              hintText: rollingHints == null ? hint : null,
+              hint: rollingHints == null
+                  ? null
+                  : Semantics(
+                      label: hint,
+                      excludeSemantics: true,
+                      child: RollingHint(
+                        hints: rollingHints!,
+                        style: text.bodyLarge?.copyWith(color: fg),
+                      ),
+                    ),
               filled: false,
               border: InputBorder.none,
               enabledBorder: InputBorder.none,

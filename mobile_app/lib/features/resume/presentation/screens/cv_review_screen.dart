@@ -17,6 +17,7 @@ import '../../data/models/resume_models.dart';
 import '../../../job_search/presentation/providers/explore_providers.dart';
 import '../providers/cv_provider.dart';
 import '../widgets/cv_dive_moment.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Review and correct the profile extracted from the CV before it is used
 /// for matching (guide §3.5, mockup 4.2).
@@ -97,7 +98,7 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
   Future<void> _editExperience([int? index]) async {
     final d = _draft!;
     final current = index == null ? null : d.experience[index];
-    final result = await showModalBottomSheet<_EditResult<ExperienceEntry>>(
+    final result = await showSeaSheet<_EditResult<ExperienceEntry>>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
@@ -125,7 +126,7 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
   Future<void> _editEducation([int? index]) async {
     final d = _draft!;
     final current = index == null ? null : d.education[index];
-    final result = await showModalBottomSheet<_EditResult<EducationEntry>>(
+    final result = await showSeaSheet<_EditResult<EducationEntry>>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
@@ -157,7 +158,7 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
   /// let the user type it.
   Future<void> _editLocation() async {
     final d = _draft!;
-    final result = await showModalBottomSheet<_EditResult<String>>(
+    final result = await showSeaSheet<_EditResult<String>>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
@@ -179,7 +180,7 @@ class _CvReviewScreenState extends ConsumerState<CvReviewScreen> {
     final d = _draft!;
     final list = [...(project ? d.projects : d.certifications)];
     final noun = project ? 'project' : 'certification';
-    final result = await showModalBottomSheet<_EditResult<String>>(
+    final result = await showSeaSheet<_EditResult<String>>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,

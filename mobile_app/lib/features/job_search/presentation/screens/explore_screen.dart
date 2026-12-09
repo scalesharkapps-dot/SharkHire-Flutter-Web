@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/rolling_hint.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -14,6 +15,7 @@ import '../providers/explore_providers.dart';
 import '../../../subscription/presentation/providers/pro_access.dart';
 import '../../../subscription/presentation/widgets/pro_badge.dart';
 import '../../../subscription/presentation/widgets/pro_upgrade_dialog.dart';
+import '../widgets/close_matches.dart';
 import '../widgets/active_filter_chips.dart';
 import '../widgets/searching_shark.dart';
 import '../widgets/city_picker_sheet.dart';
@@ -138,6 +140,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     AppSearchBar(
                       controller: _search,
                       onChanged: controller.setQuery,
+                      rollingHints: RollingHint.jobExamples,
                       activeFilterCount: state.activeFilterCount,
                       onFilterTap: () => ExploreFilterSheet.show(context),
                     ),
@@ -334,28 +337,40 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ref.invalidate(allJobsProvider);
                 ref.invalidate(jobSearchProvider);
               },
-              empty: cityLabel != null
-                  ? EmptyStateView(
-                      compact: true,
-                      icon: Icons.location_off_outlined,
-                      title: 'No jobs in $cityLabel yet',
-                      message:
-                          'Try another city, or clear the city to see all jobs.',
-                      actionLabel: 'Clear city',
-                      onAction: () => controller.setCity(null),
-                    )
-                  : EmptyStateView(
-                      compact: true,
-                      icon: Icons.search_off_rounded,
-                      title: 'No jobs match',
-                      message:
-                          'Try a different keyword or remove a few filters.',
-                      actionLabel: 'Clear search & filters',
-                      onAction: () {
-                        _search.clear();
-                        controller.reset();
-                      },
-                    ),
+              empty: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  cityLabel != null
+                      ? EmptyStateView(
+                          compact: true,
+                          icon: Icons.location_off_outlined,
+                          title: 'No jobs in $cityLabel yet',
+                          message:
+                              'Try another city, or clear the city to see all jobs.',
+                          actionLabel: 'Clear city',
+                          onAction: () => controller.setCity(null),
+                        )
+                      : EmptyStateView(
+                          compact: true,
+                          icon: Icons.search_off_rounded,
+                          title: 'No jobs match',
+                          message:
+                              'Try a different keyword or remove a few filters.',
+                          actionLabel: 'Clear search & filters',
+                          onAction: () {
+                            _search.clear();
+                            controller.reset();
+                          },
+                        ),
+                  // Sonar finds close ones: same job elsewhere, or other
+                  // jobs in this city.
+                  CloseMatches(
+                    query: ref.watch(exploreControllerProvider).query,
+                    city: ref.watch(exploreControllerProvider).city,
+                  ),
+                ],
+              ),
             ),
 
             if (remaining > 0)

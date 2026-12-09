@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import 'count_up_text.dart';
 import 'sonar_ping.dart';
 
 /// Match strength tiers (aligned with the guide: 80+ strong, 65+ good).
@@ -278,17 +279,8 @@ class FitScoreHeader extends StatelessWidget {
           if (sonar)
             SonarPing(
               size: 64,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(
-                  begin: MediaQuery.maybeDisableAnimationsOf(context) ?? false
-                      ? score.toDouble()
-                      : 0,
-                  end: score.toDouble(),
-                ),
-                duration: const Duration(milliseconds: 1100),
-                curve: Curves.easeOutCubic,
-                builder: (context, v, _) => _number(v.round()),
-              ),
+              // The score rolls up digit by digit, like a meter.
+              child: _number(score, rolling: true),
             )
           else
             _number(score),
@@ -308,20 +300,34 @@ class FitScoreHeader extends StatelessWidget {
     );
   }
 
-  Widget _number(int value) => Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(text: '${value.clamp(0, 100)}'),
-        const TextSpan(text: '%', style: TextStyle(fontSize: 22)),
-      ],
-    ),
-    style: TextStyle(
+  Widget _number(int value, {bool rolling = false}) {
+    final style = TextStyle(
       fontFamily: AppFonts.display,
       fontSize: 40,
       height: 1,
       letterSpacing: -1,
       color: AppColors.isDark ? AppColors.teal : AppColors.ocean,
       fontFeatures: const [FontFeature.tabularFigures()],
-    ),
-  );
+    );
+    if (!rolling) {
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '${value.clamp(0, 100)}'),
+            const TextSpan(text: '%', style: TextStyle(fontSize: 22)),
+          ],
+        ),
+        style: style,
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        RollingNumber(value: value.clamp(0, 100), style: style),
+        Text('%', style: style.copyWith(fontSize: 22)),
+      ],
+    );
+  }
 }

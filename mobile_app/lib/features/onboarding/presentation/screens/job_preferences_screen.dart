@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/feedback.dart';
 import '../../../../shared/models/domain_enums.dart';
+import '../../../../shared/widgets/wave_steps.dart';
 import '../../../../shared/widgets/bottom_action_bar.dart';
 import '../../../../shared/widgets/fade_in_up.dart';
 import '../../../../shared/widgets/form_fields.dart';
@@ -126,6 +127,11 @@ class _JobPreferencesScreenState extends ConsumerState<JobPreferencesScreen> {
                   const SizedBox(height: AppSpacing.lg),
                 ],
                 if (widget.isOnboarding) ...[
+                  const WaveSteps(
+                    labels: ['Preferences', 'CV', 'Your jobs'],
+                    current: 0,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
                   Text(
                     'Step 1 of 2',
                     style: text.labelMedium?.copyWith(color: AppColors.ocean),

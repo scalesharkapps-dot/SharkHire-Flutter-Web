@@ -28,6 +28,7 @@ import '../../features/employers/presentation/screens/job_form_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/job_details/presentation/screens/apply_screen.dart';
 import '../../features/job_details/presentation/screens/job_details_screen.dart';
+import '../../features/job_matches/presentation/screens/quick_picks_screen.dart';
 import '../../features/job_search/presentation/screens/explore_screen.dart';
 import '../../features/job_search/presentation/screens/roles_screen.dart';
 import '../../features/notifications/presentation/screens/job_alerts_screen.dart';
@@ -40,6 +41,7 @@ import '../../features/resume/presentation/screens/cv_review_screen.dart';
 import '../../features/resume/presentation/screens/cv_upload_screen.dart';
 import '../../features/saved_jobs/presentation/providers/saved_jobs_provider.dart';
 import '../../features/saved_jobs/presentation/screens/saved_jobs_screen.dart';
+import '../../shared/widgets/card_grow_page.dart';
 import '../../features/settings/presentation/screens/account_screens.dart';
 import '../../features/settings/presentation/screens/settings_screens.dart';
 import '../../features/subscription/presentation/providers/subscription_providers.dart';
@@ -146,6 +148,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.cvReview, (_) => const CvReviewScreen()),
       _route(AppRoutes.notifications, (_) => const NotificationsScreen()),
       _route(AppRoutes.jobAlerts, (_) => const JobAlertsScreen()),
+      _route(AppRoutes.quickPicks, (_) => const QuickPicksScreen()),
       _route(
         AppRoutes.subscription,
         (s) => SubscriptionScreen(
@@ -163,9 +166,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.deleteAccount, (_) => const DeleteAccountScreen()),
       _route(AppRoutes.help, (_) => const HelpScreen()),
       _route(AppRoutes.editProfile, (_) => const EditProfileScreen()),
-      _route(
-        '/jobs/:id',
-        (s) => JobDetailsScreen(jobId: s.pathParameters['id']!),
+      GoRoute(
+        path: '/jobs/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        // The page grows out of the job card that was tapped.
+        pageBuilder: (context, s) => cardGrowPage(
+          state: s,
+          id: s.pathParameters['id']!,
+          child: JobDetailsScreen(jobId: s.pathParameters['id']!),
+        ),
       ),
       _route(
         '/jobs/:id/apply',

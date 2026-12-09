@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import 'focus_fin.dart';
-import 'shark_loader.dart';
+import 'shark_fin.dart';
 
 /// Small uppercase label shown above inputs (as in the guide mockups).
 class FieldLabel extends StatelessWidget {
@@ -203,13 +203,17 @@ class _PasswordFieldState extends State<PasswordField> {
   }
 }
 
-/// Full-width primary button. While [loading], a fin swims across it.
+/// Full-width primary button. While [loading] it shrinks into a round
+/// button with a fin circling inside; with [done] it grows back green with
+/// a tick and [doneLabel].
 class LoadingButton extends StatelessWidget {
   const LoadingButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.loading = false,
+    this.done = false,
+    this.doneLabel = 'Done',
     this.icon,
     this.style,
   });
@@ -217,54 +221,157 @@ class LoadingButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
+  final bool done;
+  final String doneLabel;
   final IconData? icon;
   final ButtonStyle? style;
 
+  static const double _round = 52;
+
   @override
   Widget build(BuildContext context) {
-    final child = AnimatedSwitcher(
-      duration: AppDurations.fast,
-      child: loading
-          ? Builder(
-              key: const ValueKey('spinner'),
-              builder: (context) {
-                final ink =
-                    DefaultTextStyle.of(context).style.color ?? AppColors.white;
-                return SharkSwim(
-                  width: 140,
-                  finSize: 14,
-                  color: ink,
-                  trackColor: ink.withValues(alpha: 0.25),
-                  semanticsLabel: '$label, in progress',
-                );
-              },
-            )
-          : Row(
-              key: const ValueKey('label'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 20),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-              ],
-            ),
-    );
-    return SizedBox(
-      width: double.infinity,
-      child: Semantics(
-        button: true,
-        label: loading ? '$label, in progress' : label,
-        excludeSemantics: loading,
-        child: FilledButton(
-          onPressed: loading ? () {} : onPressed,
-          style: style,
-          child: child,
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final duration = still ? Duration.zero : const Duration(milliseconds: 320);
+    final busy = loading && !done;
+
+    final Widget content;
+    if (done) {
+      content = Row(
+        key: const ValueKey('done'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.check_rounded, size: 20),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(child: Text(doneLabel, overflow: TextOverflow.ellipsis)),
+        ],
+      );
+    } else if (busy) {
+      content = Builder(
+        key: const ValueKey('spinner'),
+        builder: (context) => _FinOrbit(
+          color: DefaultTextStyle.of(context).style.color ?? AppColors.white,
         ),
-      ),
+      );
+    } else {
+      content = Row(
+        key: const ValueKey('label'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 20),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+        ],
+      );
+    }
+
+    var buttonStyle = (style ?? const ButtonStyle()).copyWith(
+      padding: busy ? const WidgetStatePropertyAll(EdgeInsets.zero) : null,
+      minimumSize: busy
+          ? const WidgetStatePropertyAll(Size(_round, _round))
+          : null,
+      shape: busy ? const WidgetStatePropertyAll(StadiumBorder()) : null,
+    );
+    if (done) {
+      buttonStyle = buttonStyle.copyWith(
+        backgroundColor: WidgetStatePropertyAll(AppColors.success),
+        foregroundColor: const WidgetStatePropertyAll(Colors.white),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final full = box.maxWidth.isFinite ? box.maxWidth : 320.0;
+        // heightFactor 1: only as tall as the button, even in a bottom bar.
+        return Align(
+          heightFactor: 1,
+          child: AnimatedContainer(
+            duration: duration,
+            curve: Curves.easeInOutCubic,
+            width: busy ? _round : full,
+            child: Semantics(
+              button: true,
+              label: busy
+                  ? '$label, in progress'
+                  : done
+                  ? doneLabel
+                  : label,
+              excludeSemantics: busy,
+              child: FilledButton(
+                onPressed: busy || done ? () {} : onPressed,
+                style: buttonStyle,
+                child: AnimatedSwitcher(
+                  duration: still ? Duration.zero : AppDurations.fast,
+                  child: content,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
+}
+
+/// A small fin circling, the round loading button's spinner.
+class _FinOrbit extends StatefulWidget {
+  const _FinOrbit({required this.color});
+
+  final Color color;
+
+  @override
+  State<_FinOrbit> createState() => _FinOrbitState();
+}
+
+class _FinOrbitState extends State<_FinOrbit>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    still ? _c.stop() : _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 30,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: widget.color.withValues(alpha: 0.25),
+              width: 2,
+            ),
+          ),
+        ),
+        RotationTransition(
+          turns: _c,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Transform.translate(
+              offset: const Offset(0, -5),
+              child: SharkFin(width: 14, color: widget.color),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Wrap of selectable chips for one or many values.

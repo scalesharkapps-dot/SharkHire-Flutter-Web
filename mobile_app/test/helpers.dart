@@ -101,6 +101,9 @@ Future<void> scrollTo(
     scrollable: find.byType(Scrollable).first,
   );
   await tester.pumpAndSettle();
+  // Bring it to the middle, clear of bars that float over the top edge.
+  await Scrollable.ensureVisible(tester.element(finder.first), alignment: 0.5);
+  await tester.pumpAndSettle();
 }
 
 /// Renders [screen] alone at 320 px wide, scrolls it, and fails on any
@@ -134,4 +137,15 @@ Future<void> expectNoOverflowOnSmallPhone(
     isNull,
     reason: '${screen.runtimeType} overflowed at 320px',
   );
+}
+
+/// Scrolls [finder] into the middle of the screen, clear of bars that
+/// float over the top edge (like the collapsed Home bar).
+Future<void> showCentered(WidgetTester tester, Finder finder) async {
+  // Lazy lists build rows only near the screen: scroll down until it exists.
+  for (var i = 0; i < 20 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pump();
+  }
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
 }

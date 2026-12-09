@@ -24,7 +24,7 @@ class _CvUploaded extends CvController {
 
 Future<void> tapText(WidgetTester tester, String label) async {
   final f = find.text(label).last;
-  await tester.ensureVisible(f);
+  await showCentered(tester, f);
   await tester.pumpAndSettle();
   await tester.tap(f);
   await tester.pump();

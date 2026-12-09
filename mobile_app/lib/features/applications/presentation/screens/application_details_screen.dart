@@ -16,6 +16,7 @@ import '../../data/models/application.dart';
 import '../providers/applications_provider.dart';
 import '../widgets/interview_prep_card.dart';
 import '../widgets/stage_fin.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// One application: progress, history and withdraw (guide §3.5).
 class ApplicationDetailsScreen extends ConsumerStatefulWidget {
@@ -33,7 +34,7 @@ class _ApplicationDetailsScreenState
   bool _withdrawing = false;
 
   Future<void> _withdraw(JobApplication a) async {
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showSeaSheet<bool>(
       context: context,
       useRootNavigator: true,
       builder: (sheet) {

@@ -18,7 +18,8 @@ abstract final class Bold {
 }
 
 /// Huge uppercase statement; [spans] marked `true` are drawn in the accent.
-class BoldHeadline extends StatelessWidget {
+/// Each line rises once from behind an invisible edge, one after another.
+class BoldHeadline extends StatefulWidget {
   const BoldHeadline({
     super.key,
     required this.spans,
@@ -31,31 +32,101 @@ class BoldHeadline extends StatelessWidget {
   final double fontSize;
 
   @override
+  State<BoldHeadline> createState() => _BoldHeadlineState();
+}
+
+class _BoldHeadlineState extends State<BoldHeadline>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  /// The spans split into lines at each line break, keeping their accent.
+  List<List<(String, bool)>> get _lines {
+    final lines = <List<(String, bool)>>[[]];
+    for (final (t, accent) in widget.spans) {
+      final parts = t.split('\n');
+      for (var i = 0; i < parts.length; i++) {
+        if (i > 0) lines.add([]);
+        if (parts[i].isNotEmpty) lines.last.add((parts[i], accent));
+      }
+    }
+    return lines;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontFamily: AppFonts.display,
+      fontSize: widget.fontSize,
+      height: 0.92,
+      letterSpacing: -1.2,
+    );
+    final lines = _lines;
     return Semantics(
       header: true,
-      label: semanticsLabel,
+      label: widget.semanticsLabel,
       excludeSemantics: true,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
-        child: Text.rich(
-          TextSpan(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              for (final (t, accent) in spans)
-                TextSpan(
-                  text: t.toUpperCase(),
-                  style: TextStyle(color: accent ? Bold.accent : Bold.ink),
-                ),
+              for (var i = 0; i < lines.length; i++)
+                _line(i, lines.length, lines[i], style),
             ],
           ),
-          style: TextStyle(
-            fontFamily: AppFonts.display,
-            fontSize: fontSize,
-            height: 0.92,
-            letterSpacing: -1.2,
-          ),
         ),
+      ),
+    );
+  }
+
+  Widget _line(int i, int n, List<(String, bool)> parts, TextStyle style) {
+    final text = Text.rich(
+      TextSpan(
+        children: [
+          for (final (t, accent) in parts)
+            TextSpan(
+              text: t.toUpperCase(),
+              style: TextStyle(color: accent ? Bold.accent : Bold.ink),
+            ),
+        ],
+      ),
+      style: style,
+    );
+    final start = i * 0.12;
+    final t = Curves.easeOutCubic.transform(
+      ((_c.value - start) / (1 - 0.12 * (n - 1))).clamp(0.0, 1.0),
+    );
+    if (t == 1) return text;
+    return ClipRect(
+      child: FractionalTranslation(
+        translation: Offset(0, 1.1 * (1 - t)),
+        child: text,
       ),
     );
   }

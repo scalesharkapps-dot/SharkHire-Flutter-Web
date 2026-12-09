@@ -10,7 +10,7 @@ import 'helpers.dart';
 
 Future<void> tapText(WidgetTester tester, String label) async {
   final f = find.text(label).last;
-  await tester.ensureVisible(f);
+  await showCentered(tester, f);
   await tester.pumpAndSettle();
   await tester.tap(f);
   await tester.pump();
@@ -52,13 +52,13 @@ void main() {
       of: find.text('City, Country'),
       matching: find.byType(TextFormField),
     );
-    await tester.ensureVisible(location);
+    await showCentered(tester, location);
     await tester.enterText(location, 'Karachi, Pakistan');
     final description = find.ancestor(
       of: find.text('What the role involves and who you\'re looking for'),
       matching: find.byType(TextFormField),
     );
-    await tester.ensureVisible(description);
+    await showCentered(tester, description);
     await tester.enterText(
       description,
       'Design mobile experiences for our payments app with the product team.',

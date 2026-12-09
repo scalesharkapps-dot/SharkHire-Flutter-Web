@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../providers/weekly_goal_provider.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// "This week: 3 of 5 applications" with a small tank whose water rises
 /// with each application. No streaks; it starts again on Monday.
@@ -74,7 +75,7 @@ class WeeklyGoalCard extends ConsumerWidget {
   }
 
   static Future<void> _pickGoal(BuildContext context, WidgetRef ref, int now) {
-    return showModalBottomSheet<void>(
+    return showSeaSheet<void>(
       context: context,
       showDragHandle: true,
       backgroundColor: AppColors.surface,

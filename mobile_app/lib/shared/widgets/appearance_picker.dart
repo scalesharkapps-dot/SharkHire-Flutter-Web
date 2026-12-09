@@ -5,6 +5,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/theme_mode_provider.dart';
 import 'app_surface.dart';
+import 'night_tide.dart';
+import 'sea_sheet.dart';
 
 /// "Appearance" setting: System, Light or Dark. Saved on this device.
 class AppearancePicker extends ConsumerWidget {
@@ -42,7 +44,7 @@ class AppearancePicker extends ConsumerWidget {
                     label: label,
                     icon: icon,
                     selected: mode == m,
-                    onTap: () => ref.read(themeModeProvider.notifier).set(m),
+                    onTap: (from) => _tideTo(context, ref, m, from),
                   ),
                 ),
             ],
@@ -76,7 +78,7 @@ class _Option extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool selected;
-  final VoidCallback onTap;
+  final ValueChanged<Offset> onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +98,7 @@ class _Option extends StatelessWidget {
           ),
         ),
         child: InkWell(
-          onTap: onTap,
+          onTap: () => onTap(_centreOf(context)),
           customBorder: const RoundedRectangleBorder(
             borderRadius: AppRadius.mdAll,
           ),
@@ -132,7 +134,7 @@ String appearanceLabel(ThemeMode mode) => switch (mode) {
 
 /// Bottom sheet to pick System, Light or Dark. Saved on this device.
 Future<void> showAppearanceSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showSeaSheet<void>(
     context: context,
     showDragHandle: true,
     backgroundColor: AppColors.surface,
@@ -180,8 +182,13 @@ class _AppearanceSheet extends ConsumerWidget {
                     ? Icon(Icons.check_rounded, color: AppColors.ink)
                     : null,
                 onTap: () {
-                  ref.read(themeModeProvider.notifier).set(m);
+                  final from = _centreOf(context);
+                  final root = Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).context;
                   Navigator.of(context).pop();
+                  _tideTo(root, ref, m, from);
                 },
               ),
           ],
@@ -189,4 +196,34 @@ class _AppearanceSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+Offset _centreOf(BuildContext context) {
+  final box = context.findRenderObject() as RenderBox?;
+  return box == null || !box.hasSize
+      ? Offset.zero
+      : box.localToGlobal(box.size.center(Offset.zero));
+}
+
+/// Changes the theme with the night tide: the new background spreads out
+/// from where the choice was tapped.
+void _tideTo(BuildContext context, WidgetRef ref, ThemeMode m, Offset from) {
+  final notifier = ref.read(themeModeProvider.notifier);
+  if (ref.read(themeModeProvider) == m) return;
+  final dark = switch (m) {
+    ThemeMode.dark => true,
+    ThemeMode.light => false,
+    ThemeMode.system =>
+      MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+  };
+  if (dark == AppColors.isDark) {
+    notifier.set(m);
+    return;
+  }
+  nightTide(
+    context,
+    from: from,
+    color: dark ? const Color(0xFF0B0F14) : const Color(0xFFF2F5F8),
+    change: () => notifier.set(m),
+  );
 }

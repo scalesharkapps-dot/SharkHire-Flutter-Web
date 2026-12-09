@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../shared/widgets/profile_tank.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/pressable.dart';
 
@@ -59,31 +60,18 @@ class CvPromptCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
+              ProfileTank(value: profileCompletion, size: 44),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Profile $percent% complete',
-                      style: text.labelMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: AppRadius.pillAll,
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: profileCompletion),
-                        duration: const Duration(milliseconds: 900),
-                        curve: Curves.easeOutCubic,
-                        builder: (_, v, _) =>
-                            LinearProgressIndicator(value: v, minHeight: 4),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  'Profile complete',
+                  semanticsLabel: 'Profile $percent% complete',
+                  style: text.labelMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.lg),
+              const SizedBox(width: AppSpacing.sm),
               FilledButton(
                 onPressed: onUpload,
                 style: FilledButton.styleFrom(

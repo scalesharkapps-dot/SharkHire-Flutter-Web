@@ -9,13 +9,14 @@ import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/company_logo.dart';
 import '../../../job_details/data/repositories/job_details_repository.dart';
 import '../../../resume/presentation/providers/cv_provider.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Pick two saved jobs, then see them side by side.
 Future<void> showCompareJobsPicker(
   BuildContext context,
   List<JobSummary> saved,
 ) {
-  return showModalBottomSheet<void>(
+  return showSeaSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,

@@ -15,6 +15,7 @@ import '../../../../shared/widgets/status_chip.dart';
 import '../../data/models/application.dart';
 import '../providers/applications_provider.dart';
 import '../widgets/stage_fin.dart';
+import '../widgets/swim_days.dart';
 import '../widgets/weekly_goal_card.dart';
 import '../../../../shared/widgets/shark_loader.dart';
 
@@ -80,6 +81,8 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     const WeeklyGoalCard(),
+                    const SizedBox(height: AppSpacing.sm),
+                    const SwimDays(),
                     const SizedBox(height: AppSpacing.lg),
                     ChoiceChipGroup<_Filter>(
                       options: _Filter.values,

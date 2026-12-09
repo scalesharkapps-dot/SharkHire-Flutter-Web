@@ -10,11 +10,12 @@ import '../../../../shared/widgets/form_fields.dart';
 import '../../data/models/admin_models.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_widgets.dart';
+import '../../../../shared/widgets/sea_sheet.dart';
 
 /// Asks for one short value in a bottom sheet.
 Future<String?> _askValue(BuildContext context, String title, String hint) {
   final c = TextEditingController();
-  return showModalBottomSheet<String>(
+  return showSeaSheet<String>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,
