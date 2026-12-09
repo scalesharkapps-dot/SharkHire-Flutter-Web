@@ -29,13 +29,15 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   bool _checking = false;
   String? _message;
   Timer? _ticker;
+  int _shownCooldown = 0;
 
   @override
   void initState() {
     super.initState();
     // Repaints the "Resend in Ns" countdown while it runs.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _cooldownLeft(_resendState.lastSentAt) > 0) {
+      // Also repaints once at zero so the button turns back on.
+      if (mounted && (_cooldownLeft(_resendState) > 0 || _shownCooldown > 0)) {
         setState(() {});
       }
     });
@@ -53,10 +55,16 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   ResendVerificationState get _resendState =>
       ref.read(resendVerificationProvider(_emailKey));
 
-  static int _cooldownLeft(DateTime? lastSentAt) {
-    if (lastSentAt == null) return 0;
-    final left =
-        _cooldownSeconds - DateTime.now().difference(lastSentAt).inSeconds;
+  /// Seconds until Resend works again: the backend's own wait when it gave
+  /// one, else the short double-tap pause.
+  static int _cooldownLeft(ResendVerificationState s) {
+    final now = DateTime.now();
+    var left = 0;
+    if (s.waitUntil != null) {
+      left = (s.waitUntil!.difference(now).inMilliseconds / 1000).ceil();
+    } else if (s.lastSentAt != null) {
+      left = _cooldownSeconds - now.difference(s.lastSentAt!).inSeconds;
+    }
     return left > 0 ? left : 0;
   }
 
@@ -93,7 +101,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     final resend = ref.watch(
       resendVerificationProvider(email.trim().toLowerCase()),
     );
-    final cooldown = _cooldownLeft(resend.lastSentAt);
+    final cooldown = _shownCooldown = _cooldownLeft(resend);
     final canTap = resend.canResend && cooldown == 0;
     final remaining = resend.remainingAttempts;
     final resendLabel = resend.limitReached

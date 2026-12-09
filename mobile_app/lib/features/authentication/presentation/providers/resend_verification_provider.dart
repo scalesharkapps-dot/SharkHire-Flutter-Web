@@ -25,6 +25,7 @@ class ResendVerificationState {
     this.notice,
     this.noticeTone = ResendNoticeTone.success,
     this.lastSentAt,
+    this.waitUntil,
   });
 
   /// A request is in flight; further taps are ignored.
@@ -47,6 +48,10 @@ class ResendVerificationState {
   /// When the backend last confirmed a resend (for the short cooldown).
   final DateTime? lastSentAt;
 
+  /// The backend asked us to wait until this time before resending (its
+  /// `cooldown_seconds` after a send, or `retry_after` on a cooldown 429).
+  final DateTime? waitUntil;
+
   bool get canResend => !sending && !limitReached && !alreadyVerified;
 
   ResendVerificationState copyWith({
@@ -57,6 +62,7 @@ class ResendVerificationState {
     String? Function()? notice,
     ResendNoticeTone? noticeTone,
     DateTime? lastSentAt,
+    DateTime? waitUntil,
   }) => ResendVerificationState(
     sending: sending ?? this.sending,
     remainingAttempts: remainingAttempts != null
@@ -67,6 +73,7 @@ class ResendVerificationState {
     notice: notice != null ? notice() : this.notice,
     noticeTone: noticeTone ?? this.noticeTone,
     lastSentAt: lastSentAt ?? this.lastSentAt,
+    waitUntil: waitUntil ?? this.waitUntil,
   );
 }
 
@@ -91,16 +98,34 @@ class ResendVerificationController extends Notifier<ResendVerificationState> {
           .resendVerificationEmail(email);
       if (!ref.mounted) return;
       final noneLeft = result.remainingAttempts == 0;
+      final now = DateTime.now();
       state = state.copyWith(
         sending: false,
         remainingAttempts: () => result.remainingAttempts,
         limitReached: noneLeft,
         notice: () => result.message,
         noticeTone: ResendNoticeTone.success,
-        lastSentAt: DateTime.now(),
+        lastSentAt: now,
+        waitUntil: result.cooldown == null ? null : now.add(result.cooldown!),
       );
     } on RateLimitedException catch (e) {
       if (!ref.mounted) return;
+      if (_isCooldown(e)) {
+        // "Please wait N seconds": a short wait, not the resend limit. The
+        // button counts down and works again afterwards.
+        state = state.copyWith(
+          sending: false,
+          remainingAttempts: () => e.remainingAttempts,
+          notice: () => e.message,
+          noticeTone: ResendNoticeTone.info,
+          waitUntil: DateTime.now().add(
+            e.retryAfter ??
+                _retryAfterFromData(e) ??
+                const Duration(seconds: 60),
+          ),
+        );
+        return;
+      }
       state = state.copyWith(
         sending: false,
         remainingAttempts: () => e.remainingAttempts ?? 0,
@@ -142,6 +167,17 @@ class ResendVerificationController extends Notifier<ResendVerificationState> {
         noticeTone: ResendNoticeTone.error,
       );
     }
+  }
+
+  /// A 429 that only asks us to wait (code `resend_cooldown`, or resends
+  /// still left), as opposed to the resend limit being used up.
+  static bool _isCooldown(RateLimitedException e) =>
+      e.code == 'resend_cooldown' ||
+      (e.remainingAttempts != null && e.remainingAttempts! > 0);
+
+  static Duration? _retryAfterFromData(RateLimitedException e) {
+    final s = e.data?['retry_after'];
+    return s is num ? Duration(seconds: s.toInt()) : null;
   }
 
   static bool _isAlreadyVerified(ApiException e) {

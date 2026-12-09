@@ -226,9 +226,12 @@ class ApiAuthRepository implements AuthRepository {
       ApiEndpoints.authResendVerification,
       body: {'email': email.trim()},
     );
+    final data = res.data;
+    final seconds = data is Map ? data['cooldown_seconds'] : null;
     return ResendVerificationResult(
       message: res.message ?? 'Verification email sent.',
       remainingAttempts: res.remainingAttempts,
+      cooldown: seconds is num ? Duration(seconds: seconds.toInt()) : null,
     );
   }
 

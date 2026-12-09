@@ -25,6 +25,7 @@ class ResendVerificationResult {
   const ResendVerificationResult({
     required this.message,
     this.remainingAttempts,
+    this.cooldown,
   });
 
   /// The backend's confirmation message.
@@ -33,6 +34,10 @@ class ResendVerificationResult {
   /// Resends left, from the backend's `remaining_attempts`. Null when the
   /// backend doesn't report it.
   final int? remainingAttempts;
+
+  /// How long the backend makes us wait before the next resend, from its
+  /// `cooldown_seconds`. Null when it doesn't say.
+  final Duration? cooldown;
 }
 
 /// Authentication contract. The production implementation

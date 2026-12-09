@@ -14,6 +14,7 @@ import 'package:sharkhire/core/network/api_exception.dart';
 import 'package:sharkhire/core/network/auth_token_provider.dart';
 import 'package:sharkhire/core/network/http_api_client.dart';
 import 'package:sharkhire/core/theme/app_theme.dart';
+import 'package:sharkhire/features/authentication/data/repositories/api_auth_repository.dart';
 import 'package:sharkhire/features/authentication/data/repositories/auth_repository.dart';
 import 'package:sharkhire/features/authentication/domain/session.dart';
 import 'package:sharkhire/features/authentication/presentation/providers/resend_verification_provider.dart';
@@ -340,6 +341,115 @@ void main() {
           ),
         ],
       );
+    });
+  });
+
+  group('Resend cooldown (backend says "please wait")', () {
+    const wait = RateLimitedException(
+      message:
+          'Please wait 57 seconds before requesting another '
+          'verification email.',
+      code: 'resend_cooldown',
+      remainingAttempts: 1,
+      data: {'remaining_attempts': 1, 'retry_after': 57},
+    );
+
+    test('a cooldown 429 is a short wait, not the resend limit', () async {
+      final c = _container(
+        _ScriptedAuth([
+          wait,
+          const ResendVerificationResult(
+            message: 'Verification email sent.',
+            remainingAttempts: 0,
+          ),
+        ]),
+      );
+      await _ctrl(c).resend();
+      final s = _state(c);
+      expect(s.limitReached, isFalse);
+      expect(s.canResend, isTrue);
+      expect(s.remainingAttempts, 1);
+      expect(s.notice, contains('Please wait 57 seconds'));
+      final left = s.waitUntil!.difference(DateTime.now()).inSeconds;
+      expect(left, inInclusiveRange(55, 57));
+    });
+
+    test("the backend's cooldown_seconds sets the wait after a send", () async {
+      final c = _container(
+        _ScriptedAuth([
+          const ResendVerificationResult(
+            message: 'Sent.',
+            remainingAttempts: 1,
+            cooldown: Duration(seconds: 60),
+          ),
+        ]),
+      );
+      await _ctrl(c).resend();
+      final left = _state(c).waitUntil!.difference(DateTime.now()).inSeconds;
+      expect(left, inInclusiveRange(58, 60));
+    });
+
+    test('the API reads cooldown_seconds from the response', () async {
+      final api = HttpApiClient(
+        baseUrl: 'https://api.example.test',
+        tokens: const NoTokenProvider(),
+        client: MockClient(
+          (_) async => http.Response(
+            '{"success":true,"message":"Sent.","data":'
+            '{"remaining_attempts":1,"max_resends":2,"cooldown_seconds":60},'
+            '"error":null}',
+            200,
+          ),
+        ),
+      );
+      final res = await ApiAuthRepository(
+        api,
+        SessionTokenManager(store: MemoryTokenStore(), baseUrl: 'http://x'),
+      ).resendVerificationEmail(_email);
+      expect(res.remainingAttempts, 1);
+      expect(res.cooldown, const Duration(seconds: 60));
+    });
+
+    testWidgets('screen counts down and turns Resend back on', (tester) async {
+      usePhone(tester);
+      // A 1 s wait, so the test can let real time pass.
+      final auth = _ScriptedAuth([
+        const RateLimitedException(
+          message:
+              'Please wait 1 seconds before requesting another '
+              'verification email.',
+          code: 'resend_cooldown',
+          remainingAttempts: 1,
+          data: {'remaining_attempts': 1, 'retry_after': 1},
+        ),
+      ]);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            initialSessionProvider.overrideWithValue(_unverified),
+            authRepositoryProvider.overrideWithValue(auth),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const VerifyEmailScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Resend email'));
+      await tester.pump();
+      expect(find.textContaining('Please wait 1 seconds'), findsOneWidget);
+      expect(find.text(resendLimitMessage), findsNothing);
+      expect(find.textContaining('Resend in'), findsOneWidget);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1200)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      final button = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Resend email'),
+      );
+      expect(button.onPressed, isNotNull);
     });
   });
 }
