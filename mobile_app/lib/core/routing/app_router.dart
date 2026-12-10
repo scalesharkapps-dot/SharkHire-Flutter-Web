@@ -81,6 +81,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) =>
         // Email links first: store the link, show its screen.
         ref.read(authLinkProvider.notifier).capture(state.uri) ??
+        // Confirmation result (/login?email_verified=…): show it on login.
+        ref.read(emailVerifiedLandingProvider.notifier).capture(state.uri) ??
         routeGuard(
           ref.read(sessionProvider),
           state.matchedLocation,

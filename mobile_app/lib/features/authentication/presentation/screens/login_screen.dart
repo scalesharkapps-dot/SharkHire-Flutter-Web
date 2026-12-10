@@ -12,6 +12,7 @@ import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/form_fields.dart';
 import '../../data/login_preferences.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../providers/auth_link_provider.dart';
 import '../providers/session_provider.dart';
 import '../widgets/auth_moments.dart';
 import '../widgets/auth_scaffold.dart';
@@ -87,21 +88,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.didChangeDependencies();
     if (_readLink) return;
     _readLink = true;
-    // Under the app's router; outside it (tests, previews) there's no link.
-    final uri = GoRouter.maybeOf(context)?.state.uri;
-    if (uri == null) return;
-    _verifyNotice = emailVerifiedNotice(uri.queryParameters);
-    if (_verifyNotice == null) return;
-    // Drop email_verified / reason from the address bar (keep `next`), so a
-    // refresh or a shared link doesn't show the message again.
-    final rest = {...uri.queryParameters}
-      ..remove('email_verified')
-      ..remove('reason');
-    final clean = Uri(
-      path: uri.path,
-      queryParameters: rest.isEmpty ? null : rest,
-    );
-    SystemNavigator.routeInformationUpdated(uri: clean, replace: true);
+    // Kept by the router when the app was opened from the link (on the web
+    // the query is in the page URL); else in this route's own query.
+    final query =
+        ref.read(emailVerifiedLandingProvider.notifier).take() ??
+        GoRouter.maybeOf(context)?.state.uri.queryParameters ??
+        const <String, String>{};
+    _verifyNotice = emailVerifiedNotice(query);
   }
 
   /// Fills in the remembered email and the last "Remember me" choice.

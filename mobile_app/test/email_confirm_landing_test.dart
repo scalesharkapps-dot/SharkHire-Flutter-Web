@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sharkhire/core/network/auth_token_provider.dart';
 import 'package:sharkhire/core/network/http_api_client.dart';
 import 'package:sharkhire/features/authentication/data/repositories/api_auth_repository.dart';
+import 'package:sharkhire/features/authentication/presentation/providers/auth_link_provider.dart';
 import 'package:sharkhire/features/authentication/presentation/screens/login_screen.dart';
 import 'package:sharkhire/shared/models/domain_enums.dart';
 import 'package:sharkhire/shared/widgets/form_fields.dart';
@@ -125,4 +126,28 @@ void main() {
       expect(find.textContaining('verified'), findsNothing);
     });
   });
+
+  testWidgets(
+    'web: the link opens the page at /login?email_verified=… (hash routing)',
+    (tester) async {
+      usePhone(tester);
+      await launchApp(
+        tester,
+        overrides: [
+          emailVerifiedLandingProvider.overrideWith(
+            () => EmailVerifiedLanding()
+              ..browserUrl = () => Uri.parse(
+                'https://sharkhire.vercel.app/login?email_verified=true#/',
+              ),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Log in to SharkHire'), findsOneWidget);
+      expect(
+        find.text('Your email is verified. Please sign in.'),
+        findsOneWidget,
+      );
+    },
+  );
 }

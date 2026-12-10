@@ -62,3 +62,53 @@ class AuthLinkController extends Notifier<AuthLink?> {
 final authLinkProvider = NotifierProvider<AuthLinkController, AuthLink?>(
   AuthLinkController.new,
 );
+
+/// The result of the backend's confirmation link (`GET /auth/confirm`),
+/// which lands on `/login?email_verified=true|false&reason=…`.
+///
+/// On the web the app uses hash routing, so that query is only in the page
+/// URL, not in the route: [capture] reads it once, keeps it for the login
+/// screen and sends the user there.
+class EmailVerifiedLanding extends Notifier<Map<String, String>?> {
+  bool _checkedBrowserUrl = false;
+
+  /// Kept in a field, not in `state`: it is read during routing and build,
+  /// where changing a provider is not allowed, and nothing listens to it.
+  Map<String, String>? _result;
+
+  @override
+  Map<String, String>? build() => null;
+
+  /// The URL the web page was loaded with. Overridable in tests.
+  @visibleForTesting
+  Uri Function()? browserUrl;
+
+  /// Called from the router's redirect. Returns the login path when the
+  /// app was opened from a confirmation link, else null.
+  String? capture(Uri location) {
+    var query = location.queryParameters;
+    if (!query.containsKey('email_verified')) {
+      if (_checkedBrowserUrl || !(kIsWeb || browserUrl != null)) return null;
+      _checkedBrowserUrl = true;
+      query = (browserUrl ?? () => Uri.base)().queryParameters;
+      if (!query.containsKey('email_verified')) return null;
+    }
+    _result = {
+      'email_verified': query['email_verified']!,
+      'reason': ?query['reason'],
+    };
+    return location.path == '/login' ? null : '/login';
+  }
+
+  /// Hands the result to the login screen once.
+  Map<String, String>? take() {
+    final result = _result;
+    _result = null;
+    return result;
+  }
+}
+
+final emailVerifiedLandingProvider =
+    NotifierProvider<EmailVerifiedLanding, Map<String, String>?>(
+      EmailVerifiedLanding.new,
+    );
