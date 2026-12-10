@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_exception.dart';
@@ -14,6 +15,19 @@ import 'auth_repository.dart';
 /// REAL – sign-in through the SharkHire API, which issues Supabase sessions
 /// (`/api/v1/auth/*`). Tokens are kept by [SessionTokenManager] in secure
 /// storage; passwords are never stored.
+/// What the backend's `client_platform` field should say for this build:
+/// `web` for Flutter Web (also in a phone browser), `android` / `ios` for
+/// the apps, null elsewhere. The backend uses it to send email links to the
+/// web page or the app.
+String? clientPlatform({bool isWeb = kIsWeb, TargetPlatform? platform}) {
+  if (isWeb) return 'web';
+  return switch (platform ?? defaultTargetPlatform) {
+    TargetPlatform.android => 'android',
+    TargetPlatform.iOS => 'ios',
+    _ => null,
+  };
+}
+
 class ApiAuthRepository implements AuthRepository {
   ApiAuthRepository(
     this._api,
@@ -81,6 +95,7 @@ class ApiAuthRepository implements AuthRepository {
                   'email': email.trim(),
                   'password': password,
                   'full_name': fullName.trim(),
+                  'client_platform': ?clientPlatform(),
                 },
               )
               as Map<String, Object?>;
@@ -105,8 +120,10 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> sendPasswordReset(String email) =>
-      _api.post(ApiEndpoints.authForgotPassword, body: {'email': email.trim()});
+  Future<void> sendPasswordReset(String email) => _api.post(
+    ApiEndpoints.authForgotPassword,
+    body: {'email': email.trim(), 'client_platform': ?clientPlatform()},
+  );
 
   /// Confirmation link: keep its session (implicit flow) like a sign-in, or
   /// exchange its `token_hash` with `POST /auth/verify-email`, then load

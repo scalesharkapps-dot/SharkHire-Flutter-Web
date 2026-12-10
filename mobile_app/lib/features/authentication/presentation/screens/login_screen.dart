@@ -17,6 +17,42 @@ import '../widgets/auth_moments.dart';
 import '../widgets/auth_scaffold.dart';
 import '../../../../shared/widgets/fade_in_up.dart';
 
+/// The result the backend's email-confirmation link (`GET /auth/confirm`)
+/// puts on `/login?email_verified=true|false&reason=…`, as a banner, or
+/// null when the address has no such result.
+({String message, BannerTone tone})? emailVerifiedNotice(
+  Map<String, String> query,
+) {
+  final verified = query['email_verified'];
+  if (verified == null) return null;
+  if (verified == 'true') {
+    return (
+      message: 'Your email is verified. Please sign in.',
+      tone: BannerTone.success,
+    );
+  }
+  return switch (query['reason']) {
+    'link_expired' => (
+      message:
+          'This link has expired or was already used. If you already '
+          'verified, sign in. Otherwise sign in to request a new email.',
+      tone: BannerTone.warning,
+    ),
+    'too_many_attempts' => (
+      message:
+          'Too many attempts. Please wait a few minutes, then sign in to '
+          'request a new email.',
+      tone: BannerTone.warning,
+    ),
+    _ => (
+      message:
+          "We couldn't verify your email. Sign in to request a new "
+          'confirmation email.',
+      tone: BannerTone.error,
+    ),
+  };
+}
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -36,10 +72,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _rememberMe = true;
   String? _error;
 
+  /// The email-confirmation result from the link, read once.
+  ({String message, BannerTone tone})? _verifyNotice;
+  bool _readLink = false;
+
   @override
   void initState() {
     super.initState();
     _loadPreferences();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_readLink) return;
+    _readLink = true;
+    // Under the app's router; outside it (tests, previews) there's no link.
+    final uri = GoRouter.maybeOf(context)?.state.uri;
+    if (uri == null) return;
+    _verifyNotice = emailVerifiedNotice(uri.queryParameters);
+    if (_verifyNotice == null) return;
+    // Drop email_verified / reason from the address bar (keep `next`), so a
+    // refresh or a shared link doesn't show the message again.
+    final rest = {...uri.queryParameters}
+      ..remove('email_verified')
+      ..remove('reason');
+    final clean = Uri(
+      path: uri.path,
+      queryParameters: rest.isEmpty ? null : rest,
+    );
+    SystemNavigator.routeInformationUpdated(uri: clean, replace: true);
   }
 
   /// Fills in the remembered email and the last "Remember me" choice.
@@ -124,6 +186,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_verifyNotice != null && _error == null) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: InlineBanner(
+                      message: _verifyNotice!.message,
+                      tone: _verifyNotice!.tone,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
                 if (_error != null) ...[
                   FadeInUp(
                     key: ValueKey(_failures),
