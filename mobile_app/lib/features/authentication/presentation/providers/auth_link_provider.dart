@@ -83,21 +83,33 @@ class EmailVerifiedLanding extends Notifier<Map<String, String>?> {
   @visibleForTesting
   Uri Function()? browserUrl;
 
-  /// Called from the router's redirect. Returns the login path when the
-  /// app was opened from a confirmation link, else null.
-  String? capture(Uri location) {
+  /// Called from the router's redirect. Returns the login path while a
+  /// result is waiting for the login screen, else null. [signedIn]: a
+  /// signed-in user has nothing to sign in to, so the result is dropped.
+  String? capture(Uri location, {bool signedIn = false}) {
     var query = location.queryParameters;
-    if (!query.containsKey('email_verified')) {
-      if (_checkedBrowserUrl || !(kIsWeb || browserUrl != null)) return null;
+    if (!query.containsKey('email_verified') &&
+        !_checkedBrowserUrl &&
+        (kIsWeb || browserUrl != null)) {
       _checkedBrowserUrl = true;
       query = (browserUrl ?? () => Uri.base)().queryParameters;
-      if (!query.containsKey('email_verified')) return null;
     }
-    _result = {
-      'email_verified': query['email_verified']!,
-      'reason': ?query['reason'],
-    };
-    return location.path == '/login' ? null : '/login';
+    if (query.containsKey('email_verified')) {
+      _result = {
+        'email_verified': query['email_verified']!,
+        'reason': ?query['reason'],
+      };
+    }
+    if (_result == null) return null;
+    if (signedIn) {
+      _result = null;
+      return null;
+    }
+    // GoRouter may run more than one redirect while the app starts (and
+    // the splash waits for the saved sign-in), so keep pointing at login
+    // until the login screen has taken the result.
+    const login = '/login';
+    return location.path == login || location.path == '/' ? null : login;
   }
 
   /// Hands the result to the login screen once.

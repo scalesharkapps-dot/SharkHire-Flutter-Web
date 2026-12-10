@@ -12,6 +12,7 @@ import '../../features/admin/presentation/screens/admin_users_screen.dart';
 import '../../features/applications/presentation/screens/application_details_screen.dart';
 import '../../features/applications/presentation/screens/applications_screen.dart';
 import '../../features/authentication/presentation/providers/auth_link_provider.dart';
+import '../../features/authentication/domain/session.dart';
 import '../../features/authentication/presentation/providers/session_provider.dart';
 import '../../features/authentication/presentation/screens/auth_link_screens.dart';
 import '../../features/authentication/presentation/screens/employer_welcome_screen.dart';
@@ -82,7 +83,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // Email links first: store the link, show its screen.
         ref.read(authLinkProvider.notifier).capture(state.uri) ??
         // Confirmation result (/login?email_verified=…): show it on login.
-        ref.read(emailVerifiedLandingProvider.notifier).capture(state.uri) ??
+        ref
+            .read(emailVerifiedLandingProvider.notifier)
+            .capture(
+              state.uri,
+              signedIn:
+                  ref.read(sessionProvider).stage != SessionStage.signedOut,
+            ) ??
         routeGuard(
           ref.read(sessionProvider),
           state.matchedLocation,
